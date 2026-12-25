@@ -83,9 +83,9 @@ You and each parent can pick a different one.
 ## How it's built
 
 ```
-app/        React Native + Expo Router (TypeScript). Screens in app/src/app/, features in app/src/features/
-server/     Node + Hono API, Postgres through Drizzle, Sarvam through the official sarvamai SDK
-contracts/  Validation rules and types shared by the app and the server (zod)
+app/        React Native + Expo Router (TypeScript)
+server/     Node + Hono API, Postgres via Drizzle, Sarvam via the sarvamai SDK
+contracts/  Validation rules and types shared by app and server (zod)
 ```
 
 - **The phone never sees the Sarvam key.** The app talks to my server, and only the server calls Sarvam.
