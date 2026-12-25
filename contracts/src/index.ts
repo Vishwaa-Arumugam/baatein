@@ -1,0 +1,114 @@
+// Shared between the server and the app, so both check data with the same rules.
+import { z } from "zod";
+
+// The 11 languages Sarvam's Bulbul voices support.
+export const LANGUAGES = [
+  { code: "hi-IN", label: "हिन्दी", english: "Hindi" },
+  { code: "ta-IN", label: "தமிழ்", english: "Tamil" },
+  { code: "te-IN", label: "తెలుగు", english: "Telugu" },
+  { code: "kn-IN", label: "ಕನ್ನಡ", english: "Kannada" },
+  { code: "ml-IN", label: "മലയാളം", english: "Malayalam" },
+  { code: "bn-IN", label: "বাংলা", english: "Bengali" },
+  { code: "mr-IN", label: "मराठी", english: "Marathi" },
+  { code: "gu-IN", label: "ગુજરાતી", english: "Gujarati" },
+  { code: "pa-IN", label: "ਪੰਜਾਬੀ", english: "Punjabi" },
+  { code: "od-IN", label: "ଓଡ଼ିଆ", english: "Odia" },
+  { code: "en-IN", label: "English", english: "English" },
+] as const;
+
+export type LanguageCode = (typeof LANGUAGES)[number]["code"];
+const languageCodes = LANGUAGES.map((l) => l.code) as [LanguageCode, ...LanguageCode[]];
+
+export const RELATIONS = ["Amma", "Appa", "Dadi", "Nani", "Dada", "Nana", "Other"] as const;
+export type Relation = (typeof RELATIONS)[number];
+
+export const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+const name = z
+  .string()
+  .trim()
+  .min(1, "Please enter a name")
+  .max(50, "Keep it under 50 characters");
+
+const language = z.enum(languageCodes, "Pick a language");
+
+/** Turns "98765 43210", "+91-98765-43210" or "098765 43210" into "+919876543210". */
+export function normalizeIndianPhone(input: string): string {
+  const digits = input.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+  if (digits.length === 11 && digits.startsWith("0")) return `+91${digits.slice(1)}`;
+  if (digits.length === 10) return `+91${digits}`;
+  return input.trim();
+}
+
+const phone = z
+  .string()
+  .transform(normalizeIndianPhone)
+  .pipe(z.string().regex(/^\+91[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number"));
+
+const ritualDay = z.number("Pick a day").int().min(0, "Pick a day").max(6, "Pick a day");
+const ritualTime = z
+  .string("Pick a time")
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use 24-hour HH:mm time, like 09:30");
+
+export const createUserInput = z.object({ name, language });
+export const updateMeInput = createUserInput.partial();
+
+export const createParentInput = z.object({
+  name,
+  relation: z.enum(RELATIONS, "Pick a relation"),
+  phone,
+  language,
+  ritualDay,
+  ritualTime,
+});
+export const updateParentInput = createParentInput.partial();
+
+export type CreateUserInput = z.input<typeof createUserInput>;
+export type UpdateMeInput = z.input<typeof updateMeInput>;
+export type CreateParentInput = z.input<typeof createParentInput>;
+export type UpdateParentInput = z.input<typeof updateParentInput>;
+
+// What the API sends back. Dates are ISO strings because JSON has no date type.
+export type UserDto = {
+  id: string;
+  name: string;
+  language: LanguageCode;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ParentDto = {
+  id: string;
+  name: string;
+  relation: Relation;
+  phone: string;
+  language: LanguageCode;
+  ritualDay: number;
+  ritualTime: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateUserResponse = { user: UserDto; token: string };
+
+export type ApiErrorBody = {
+  error: {
+    code: "validation_failed" | "unauthorized" | "not_found" | "internal";
+    message: string;
+    /** Field name → first problem, only for validation_failed. */
+    fields?: Record<string, string>;
+  };
+};
+
+/** Flattens zod issues into { field: "first message" } for forms and API errors. */
+export function fieldErrors(error: {
+  issues: readonly { path: readonly PropertyKey[]; message: string }[];
+}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.map(String).join(".") || "_";
+    out[key] ??= issue.message;
+  }
+  return out;
+}
