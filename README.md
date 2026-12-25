@@ -1,74 +1,163 @@
 # Baatein
 
-A voice-first app that helps people call their parents more often and have deeper conversations, in Indian languages. Built for the Sarvam AI Year-End Hackathon (track: Call Family More).
+**Call home more. Talk about more.**
 
-## Structure
+Baatein is a small app that helps you call your parents and grandparents more often, and actually talk about something when you do. It works in 11 Indian languages, so the question you want to ask can reach Amma or Nani in the language they're most comfortable in.
 
-An npm workspace with three packages:
+I'm building it for the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), track *Call Family More*.
 
-- `app/`: mobile app (React Native, Expo Router, TanStack Query). Screens live in `app/src/app/`.
-- `server/`: API (Node.js, Hono, Drizzle + Postgres, Sarvam `sarvamai` SDK). Holds the Sarvam API key.
-- `contracts/`: validation rules and API types shared by both, so the phone and server check data the same way.
+<table>
+  <tr>
+    <td><img src="docs/screenshots/01-welcome.png" width="200" alt="Welcome screen"></td>
+    <td><img src="docs/screenshots/04-home.png" width="200" alt="Home with parent cards"></td>
+    <td><img src="docs/screenshots/05-question.png" width="200" alt="This week's question in English and Tamil"></td>
+  </tr>
+  <tr>
+    <td align="center">Welcome</td>
+    <td align="center">Your people</td>
+    <td align="center">This week's question</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/02-profile.png" width="200" alt="Profile with language choice"></td>
+    <td><img src="docs/screenshots/03-add-parent.png" width="200" alt="Adding a parent"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center">Pick your language</td>
+    <td align="center">Add Amma</td>
+    <td></td>
+  </tr>
+</table>
 
-## Run it
+A full demo video is coming at the end of the hackathon.
 
-Database (local Homebrew Postgres 18 on port **5433**, because Docker uses 5432):
+## Why
+
+A lot of us live in a different city from our parents. The calls still happen, but they shrink into the same three lines: *khana khaya? haan. aur sab theek?* Ten minutes later you hang up knowing nothing new about them.
+
+Two things get in the way:
+
+1. **Not knowing what to say.** Asking something deeper ("what was your first job like?") feels odd out of nowhere, so we don't.
+2. **Language.** Plenty of us think in English now, while Amma, Appa and especially our grandparents are at home in Tamil, Telugu, Bengali or Punjabi. You know what you want to ask, but not how to say it naturally in their language.
+
+Baatein tries to fix both with very little effort on your side: one good question a week, shown in your language and theirs, and read out loud so you can hear how to say it.
+
+## What it does today
+
+- **Your profile.** Just a name and the language you think in. No password; your login stays on your phone.
+- **Your people.** Add Amma, Appa, Dadi, Nani and others with their number, their language, and a weekly call slot ("Sundays at 10:30 AM").
+- **This week's question.** Each person gets one question at a time from a ladder of 40, in four levels:
+  - **Everyday:** "What did you cook today?"
+  - **Memory:** "What was the first film you saw in a theatre?"
+  - **Meaning:** "What are you most proud of?"
+  - **Legacy:** "Which family recipe should never be lost?"
+
+  Every two conversations unlock the next level. A grandparent won't get "What was I like as a baby?", and nobody gets the same question twice.
+- **Two languages at once.** The question shows in your language, and underneath in theirs. The translation is told who is talking to whom (a child to their mother, say), so it comes out the way you'd actually say it on a call. For Tamil that's *இன்னைக்கு என்ன சமைச்சீங்க?*, not a textbook sentence.
+- **Listen.** Tap to hear the question spoken in either language.
+- **Talked about.** A running list of what you've already covered with each person.
+
+## What's coming before 30 Dec
+
+- **After the call:** a 20-second voice note about how it went. Saaras turns it into text, and Sarvam 105B pulls out the story your parent told and suggests a follow-up for next week.
+- **Kahaani Call:** an optional weekly voice call to your parent, in their language, that gently collects their life stories. It says clearly that it's an AI and only shares a story with you once they've agreed.
+- **Family Book:** the stories collected over time, in both languages.
+- A live link and a demo video.
+
+## Sarvam AI in Baatein
+
+| Product | Used for | Status |
+| --- | --- | --- |
+| **Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question | Live |
+| **Mayura** (`mayura:v1`) | Backup translator if Sarvam 105B is unavailable | Live |
+| **Bulbul v4** (`bulbul:v4-flash`) | Speaking the question aloud, one voice per language | Live |
+| **Saaras v4** (`saaras:v4`) | Turning the after-call voice note into text | Next |
+| **Samvaad** (Voice Agents) | The Kahaani Call | Planned |
+
+## Languages
+
+Hindi (हिन्दी), Tamil (தமிழ்), Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം), Bengali (বাংলা), Marathi (मराठी), Gujarati (ગુજરાતી), Punjabi (ਪੰਜਾਬੀ), Odia (ଓଡ଼ିଆ) and English.
+
+You and each parent can pick a different one.
+
+## How it's built
+
+```
+app/        React Native + Expo Router (TypeScript). Screens in app/src/app/, features in app/src/features/
+server/     Node + Hono API, Postgres through Drizzle, Sarvam through the official sarvamai SDK
+contracts/  Validation rules and types shared by the app and the server (zod)
+```
+
+- **The phone never sees the Sarvam key.** The app talks to my server, and only the server calls Sarvam.
+- **The server is split into layers:** routes → services → repositories. Sarvam, Postgres and file storage sit behind small interfaces, so tests can swap in fakes.
+- **Credits are spent once.** Each translation is saved in the database, and audio is generated only when someone taps Listen, then saved and reused. Two taps at the same moment still make a single Sarvam call.
+- **It doesn't break when Sarvam can't be reached.** If translation fails (no key, out of credits), the question falls back to English instead of breaking the screen.
+- **Tests never call Sarvam.** They run against a separate test database with fake providers, and the server refuses to start in test mode without them.
+
+## Running it locally
+
+You need Node 22+, Postgres, and a Sarvam API key (from indus.sarvam.ai). The key is optional: without it, everything except translation and voice still works.
 
 ```bash
+# Postgres (I run Homebrew's on port 5433 because Docker already uses 5432)
 brew services start postgresql@18
-createdb -p 5433 baatein        # app data
-createdb -p 5433 baatein_test   # throwaway data for tests
-```
+createdb -p 5433 baatein
+createdb -p 5433 baatein_test
 
-Install everything once, from the repo root:
-
-```bash
+# Install and set up, from the repo root
 npm install
-cp server/.env.example server/.env   # add your Sarvam API key
-npm run db:migrate -w server         # create tables in baatein
-npm run db:migrate:test -w server    # create tables in baatein_test
+cp server/.env.example server/.env    # put your SARVAM_API_KEY here
+npm run db:migrate -w server
+npm run db:migrate:test -w server
+
+# Then, in two terminals
+npm run server    # API on :8787, also prints the address your phone should use
+npm run app       # scan the QR code with Expo Go, or press w for the web version
 ```
 
-Then, in two terminals from the repo root:
+Your phone and laptop need to be on the same Wi-Fi. The app works out the server's address by itself; set `EXPO_PUBLIC_API_URL` to point it somewhere else.
+
+**Checks:**
 
 ```bash
-npm run server   # API on http://localhost:8787 (prints the address your phone uses)
-npm run app      # scan the QR code with Expo Go; press w for the web version
+npm test             # API and logic tests, against baatein_test with fake Sarvam providers
+npm run typecheck
 ```
 
-The phone and laptop must be on the same Wi-Fi. The app finds the server automatically; to point it somewhere else, set `EXPO_PUBLIC_API_URL`.
+**Handy to know:**
+- **Questions** live in `server/src/modules/questions/bank.ts`. Add a line and restart; the server syncs the bank into the database on startup.
+- **Voices** are picked per language in `server/src/adapters/sarvam/speech.ts`.
+- **To use Mayura as the main translator,** set `TRANSLATOR=mayura` in `server/.env`.
+- **To change a table,** edit `server/src/adapters/persistence/postgres/schema.ts`, then run `npm run db:generate -w server -- --name what-changed` and both migrate commands.
 
-Checks: `npm test` (API tests against `baatein_test`) and `npm run typecheck`.
+## API
 
-Questions live in `server/src/modules/questions/bank.ts` (4 levels: Everyday, Memory, Meaning, Legacy). The server copies them into the database every time it starts, so to add one, add a line and restart. Every 2 conversations with a parent unlock their next level.
+All routes are under `/api/v1` unless noted, and need `Authorization: Bearer <token>` except for sign-up and health.
 
-### Language and voice (Sarvam)
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/health` | Server, database and voice status |
+| POST | `/users` | Create a profile; returns a login token |
+| GET, PATCH | `/me` | Your profile |
+| GET, POST | `/parents` | List or add people |
+| GET, PATCH, DELETE | `/parents/:id` | One person |
+| GET | `/parents/:id/questions/current` | This week's question and level progress |
+| POST | `/parents/:id/questions/:entryId/talked` | Mark it done and get the next one |
+| POST | `/parents/:id/questions/:entryId/skip` | Get a different question |
+| GET | `/parents/:id/questions/talked` | What you've already talked about |
+| POST | `/parents/:id/questions/:entryId/audio` | `{ "for": "me" \| "parent" }` → `{ url }` of the spoken question |
+| GET | `/media/audio/…` | The audio files themselves |
 
-Each question is shown and read aloud in **your** language (from your profile), plus in the parent's language when it's different, so you know how to say it to them.
+Errors always look like `{ "error": { "code", "message", "fields"? } }`:
+- **400:** bad input, with a message for each field.
+- **401:** missing or invalid login token.
+- **404:** anything that isn't yours (it looks the same as something that doesn't exist).
+- **503:** Sarvam is unavailable.
 
-- **Translation:** `sarvam-105b`, with reasoning off. It's told who is speaking to whom (an adult child to their mother, father or elder), so it uses natural, respectful spoken language instead of a literal translation. English never calls Sarvam.
-- **Backup translation:** Mayura (`mayura:v1`, `modern-colloquial` mode) takes over if Sarvam 105B fails. Set `TRANSLATOR=mayura` in `server/.env` to make Mayura the main translator instead (it mixes in more English words, like "cook").
-- **Voice:** Bulbul `bulbul:v4-flash`, with one warm voice per language (see `server/src/adapters/sarvam/speech.ts`). If a voice is ever rejected, it falls back to `bulbul:v3`.
-- **Credits are spent once:** each translation is saved in `question_translations`. Audio is made only when someone presses Listen, then saved under `server/storage/` and reused.
-- **No key?** Questions stay in English and Listen explains that voice is off.
-- **Tests never call Sarvam:** `USE_FAKES=true` is forced in `vitest.config.ts`, and the server refuses to run tests without it.
+## Progress
 
-Table definitions live in `server/src/adapters/persistence/postgres/schema.ts`. After changing them, run `npm run db:generate -w server -- --name <what-changed>`, then both migrate commands. `npm run db:studio -w server` opens a browser view of the data.
-
-## API (`/api/v1`)
-
-| Method | Path | Auth | What it does |
-| --- | --- | --- | --- |
-| GET | `/health` (no prefix) | no | Server and database status |
-| POST | `/users` | no | Create a profile; returns a login token |
-| GET / PATCH | `/me` | yes | View or edit your profile |
-| GET / POST | `/parents` | yes | List or add parents |
-| GET / PATCH / DELETE | `/parents/:id` | yes | View, edit or remove one parent |
-| GET | `/parents/:id/questions/current` | yes | This week's question for that parent, plus level progress |
-| POST | `/parents/:id/questions/:entryId/talked` | yes | Mark it talked about; returns the next question |
-| POST | `/parents/:id/questions/:entryId/skip` | yes | "Try another"; returns a different question |
-| GET | `/parents/:id/questions/talked` | yes | Questions already talked about, newest first |
-| POST | `/parents/:id/questions/:entryId/audio` | yes | Body `{ "for": "me" \| "parent" }`; returns `{ url }` of the spoken question |
-| GET | `/media/audio/…mp3` (no prefix) | no | Generated audio files |
-
-Auth is `Authorization: Bearer <token>`. Errors look like `{ "error": { "code", "message", "fields"? } }`, with 400 for bad input, 401 for a missing or invalid token, and 404 for anything that isn't yours.
+| Day | What happened |
+| --- | --- |
+| 25 Dec | App and server set up, profiles and parents, the question ladder, translation with Sarvam 105B and Mayura, voice with Bulbul |
+| 26 Dec | The after-call voice note with Saaras |
+| 27–29 Dec | Kahaani Call, Family Book, live link, demo video |
