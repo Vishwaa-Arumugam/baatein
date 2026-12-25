@@ -33,7 +33,7 @@ A full demo video is coming at the end of the hackathon.
 
 ## Why
 
-A lot of us live in a different city from our parents. The calls still happen, but they shrink into the same three lines: *khana khaya? haan. aur sab theek?* Ten minutes later you hang up knowing nothing new about them.
+A lot of us live in a different city from our parents. The calls still happen, but they shrink into the same three lines: *saaptiya? aama. vera enna?* Ten minutes later you hang up knowing nothing new about them.
 
 Two things get in the way:
 
