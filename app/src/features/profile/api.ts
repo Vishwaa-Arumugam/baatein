@@ -18,6 +18,10 @@ export function useUpdateMe() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: UpdateMeInput) => api<UserDto>("/api/v1/me", { method: "PATCH", body: input }),
-    onSuccess: (user) => queryClient.setQueryData(meKey, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(meKey, user);
+      // Questions are shown in your language, so a new language means fetching them again.
+      return queryClient.invalidateQueries({ queryKey: ["parents"] });
+    },
   });
 }

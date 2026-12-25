@@ -40,6 +40,18 @@ The phone and laptop must be on the same Wi-Fi. The app finds the server automat
 
 Checks: `npm test` (API tests against `baatein_test`) and `npm run typecheck`.
 
+Questions live in `server/src/modules/questions/bank.ts` (4 levels: Everyday, Memory, Meaning, Legacy). The server copies them into the database every time it starts, so to add one, add a line and restart. Every 2 conversations with a parent unlock their next level.
+
+### Language and voice (Sarvam)
+
+Each question is shown and read aloud in **your** language (from your profile), plus in the parent's language when it's different, so you know how to say it to them.
+
+- **Translation:** `sarvam-105b`, with reasoning off. It's told who is speaking to whom (an adult child to their mother, father or elder), so it uses natural, respectful spoken language instead of a literal translation. English never calls Sarvam.
+- **Voice:** Bulbul `bulbul:v4-flash`, with one warm voice per language (see `server/src/adapters/sarvam/speech.ts`). If a voice is ever rejected, it falls back to `bulbul:v3`.
+- **Credits are spent once:** each translation is saved in `question_translations`. Audio is made only when someone presses Listen, then saved under `server/storage/` and reused.
+- **No key?** Questions stay in English and Listen explains that voice is off.
+- **Tests never call Sarvam:** `USE_FAKES=true` is forced in `vitest.config.ts`, and the server refuses to run tests without it.
+
 Table definitions live in `server/src/adapters/persistence/postgres/schema.ts`. After changing them, run `npm run db:generate -w server -- --name <what-changed>`, then both migrate commands. `npm run db:studio -w server` opens a browser view of the data.
 
 ## API (`/api/v1`)
@@ -51,5 +63,11 @@ Table definitions live in `server/src/adapters/persistence/postgres/schema.ts`. 
 | GET / PATCH | `/me` | yes | View or edit your profile |
 | GET / POST | `/parents` | yes | List or add parents |
 | GET / PATCH / DELETE | `/parents/:id` | yes | View, edit or remove one parent |
+| GET | `/parents/:id/questions/current` | yes | This week's question for that parent, plus level progress |
+| POST | `/parents/:id/questions/:entryId/talked` | yes | Mark it talked about; returns the next question |
+| POST | `/parents/:id/questions/:entryId/skip` | yes | "Try another"; returns a different question |
+| GET | `/parents/:id/questions/talked` | yes | Questions already talked about, newest first |
+| POST | `/parents/:id/questions/:entryId/audio` | yes | Body `{ "for": "me" \| "parent" }`; returns `{ url }` of the spoken question |
+| GET | `/media/audio/…mp3` (no prefix) | no | Generated audio files |
 
 Auth is `Authorization: Bearer <token>`. Errors look like `{ "error": { "code", "message", "fields"? } }`, with 400 for bad input, 401 for a missing or invalid token, and 404 for anything that isn't yours.

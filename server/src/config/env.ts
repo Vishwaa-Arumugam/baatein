@@ -4,6 +4,13 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8787),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is missing; copy .env.example to .env"),
   // Empty string means "not set", so the server still starts without a key.
+  // "true" swaps Sarvam for free fakes: used by tests so they never spend credits.
+  USE_FAKES: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  // Where generated audio is saved.
+  STORAGE_DIR: z.string().default("./storage"),
   SARVAM_API_KEY: z
     .string()
     .optional()

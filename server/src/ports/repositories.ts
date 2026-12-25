@@ -1,4 +1,14 @@
-import type { Parent, ParentFields, ProfileFields, User } from "../domain/models.js";
+import type { BankQuestion } from "../modules/questions/bank.js";
+import type {
+  Addressee,
+  Parent,
+  ParentFields,
+  ProfileFields,
+  Question,
+  QuestionEntry,
+  QuestionTranslation,
+  User,
+} from "../domain/models.js";
 
 // "Ports": what the services need from storage. Postgres is one implementation;
 // tests or a hosted database could plug in another without touching the services.
@@ -14,4 +24,25 @@ export interface ParentsRepository {
   findForUser(userId: string, id: string): Promise<Parent | null>;
   updateForUser(userId: string, id: string, patch: Partial<ParentFields>): Promise<Parent | null>;
   deleteForUser(userId: string, id: string): Promise<boolean>;
+}
+
+export interface QuestionsRepository {
+  /** Makes the questions table match the bank file: adds new ones, updates changed ones, retires removed ones. */
+  syncBank(bank: readonly BankQuestion[]): Promise<void>;
+  listActive(): Promise<Question[]>;
+  /** Every question this parent has been given, whatever its status. */
+  listEntries(parentId: string): Promise<QuestionEntry[]>;
+  /** Makes this question the parent's current one (also brings back a previously skipped one). */
+  assign(parentId: string, questionId: string): Promise<void>;
+  /** Closes the entry only if it's still the current one; returns false otherwise. */
+  resolve(parentId: string, entryId: string, status: "talked" | "skipped"): Promise<boolean>;
+}
+
+export type TranslationKey = { questionId: string; language: string; addressee: Addressee };
+
+export interface TranslationsRepository {
+  find(key: TranslationKey): Promise<QuestionTranslation | null>;
+  /** Saves a translation; if one already exists for the key, the existing one is kept. */
+  save(row: TranslationKey & { text: string }): Promise<void>;
+  setAudioKey(key: TranslationKey, audioKey: string): Promise<void>;
 }

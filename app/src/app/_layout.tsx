@@ -6,6 +6,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/nunito";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setAudioModeAsync } from "expo-audio";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -14,6 +15,8 @@ import { SessionProvider, useSession } from "../shared/session/SessionProvider";
 import { colors, fonts } from "../shared/theme";
 
 void SplashScreen.preventAutoHideAsync();
+// Let questions play even when the iPhone's silent switch is on.
+setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
 
 export default function RootLayout() {
   const [queryClient] = useState(

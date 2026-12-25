@@ -94,7 +94,7 @@ export type CreateUserResponse = { user: UserDto; token: string };
 
 export type ApiErrorBody = {
   error: {
-    code: "validation_failed" | "unauthorized" | "not_found" | "internal";
+    code: "validation_failed" | "unauthorized" | "not_found" | "unavailable" | "internal";
     message: string;
     /** Field name → first problem, only for validation_failed. */
     fields?: Record<string, string>;
@@ -112,3 +112,76 @@ export function fieldErrors(error: {
   }
   return out;
 }
+
+// ---------- Question ladder ----------
+
+export const LEVELS = [
+  { level: 1, name: "Everyday" },
+  { level: 2, name: "Memory" },
+  { level: 3, name: "Meaning" },
+  { level: 4, name: "Legacy" },
+] as const;
+export const MAX_LEVEL = 4;
+/** Talking about this many questions unlocks the next level. */
+export const TALKS_PER_LEVEL = 2;
+
+/** Who a question suits. "parent" questions say things like "What was I like as a baby?". */
+export type Audience = "any" | "parent" | "grandparent";
+
+export function audienceFor(relation: string): Audience {
+  if (relation === "Amma" || relation === "Appa") return "parent";
+  if (["Dadi", "Nani", "Dada", "Nana"].includes(relation)) return "grandparent";
+  return "any";
+}
+
+/** Who the question is spoken to. Many Indian languages change verb endings for a woman vs a man. */
+export type Addressee = "female" | "male" | "any";
+
+export function addresseeFor(relation: string): Addressee {
+  if (["Amma", "Dadi", "Nani"].includes(relation)) return "female";
+  if (["Appa", "Dada", "Nana"].includes(relation)) return "male";
+  return "any";
+}
+
+export type QuestionStatus = "current" | "talked" | "skipped";
+
+export type LocalizedText = {
+  /** The language the text is actually in. */
+  language: LanguageCode;
+  text: string;
+  /** False when we wanted another language but fell back to English (e.g. translation is unavailable). */
+  translated: boolean;
+};
+
+export type QuestionDto = {
+  /** The id of this parent's copy of the question; send it back when marking it talked or skipped. */
+  entryId: string;
+  level: number;
+  theme: string;
+  textEn: string;
+  /** In the app user's own language: what they read and hear. */
+  forMe: LocalizedText;
+  /** In the parent's language, so the user knows how to say it. Null when both speak the same language. */
+  forParent: LocalizedText | null;
+  status: QuestionStatus;
+  assignedAt: string;
+  resolvedAt: string | null;
+};
+
+export type LadderProgress = {
+  talkedCount: number;
+  unlockedLevel: number;
+  /** How many more conversations until the next level; null once every level is open. */
+  talksToNextLevel: number | null;
+};
+
+export type CurrentQuestionResponse = {
+  /** Null only when this parent has talked through the whole bank. */
+  question: QuestionDto | null;
+  progress: LadderProgress;
+};
+
+export const questionAudioInput = z.object({ for: z.enum(["me", "parent"]) });
+export type QuestionAudioInput = z.infer<typeof questionAudioInput>;
+/** `url` is a path on the API server, e.g. "/media/audio/questions/…mp3". */
+export type QuestionAudioResponse = { url: string };

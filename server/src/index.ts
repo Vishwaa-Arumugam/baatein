@@ -16,11 +16,16 @@ const lanIp = Object.values(networkInterfaces())
 const server = serve({ fetch: app.fetch, port: env.PORT }, async (info) => {
   console.log(`Baatein server on http://localhost:${info.port}`);
   if (lanIp) console.log(`From your phone:  http://${lanIp}:${info.port}`);
-  if (!container.sarvam) console.warn("SARVAM_API_KEY is not set; Sarvam features are off");
-  await container.database.ping().then(
-    () => console.log("Database connected"),
-    (err: Error) => console.error(`Database NOT reachable: ${err.message}`),
-  );
+  if (container.voice === "off") console.warn("SARVAM_API_KEY is not set: questions stay in English and Listen is off");
+  if (container.voice === "fake") console.warn("USE_FAKES=true: translation and voice are fake");
+  try {
+    await container.database.ping();
+    console.log("Database connected");
+    await container.questions.syncBank();
+    console.log("Question bank synced");
+  } catch (err) {
+    console.error(`Database problem: ${(err as Error).message}`);
+  }
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

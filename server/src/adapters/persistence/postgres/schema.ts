@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -42,6 +54,72 @@ export const parents = pgTable(
     check("parents_phone_check", sql`${t.phone} ~ '^\\+91[6-9][0-9]{9}$'`),
     check("parents_ritual_day_check", sql`${t.ritualDay} BETWEEN 0 AND 6`),
     check("parents_ritual_time_check", sql`${t.ritualTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+  ],
+);
+
+/** The shared question bank. Filled from modules/questions/bank.ts every time the server starts. */
+export const questions = pgTable(
+  "questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // A stable name like "l2-first-film", so re-syncing the bank updates rows instead of duplicating them.
+    slug: text("slug").notNull().unique(),
+    level: smallint("level").notNull(),
+    theme: text("theme").notNull(),
+    textEn: text("text_en").notNull(),
+    audience: text("audience", { enum: ["any", "parent", "grandparent"] }).notNull().default("any"),
+    sortOrder: smallint("sort_order").notNull().default(0),
+    // Questions removed from the bank are switched off, not deleted, so history keeps working.
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    check("questions_level_check", sql`${t.level} BETWEEN 1 AND 4`),
+    check("questions_audience_check", sql`${t.audience} IN ('any', 'parent', 'grandparent')`),
+  ],
+);
+
+/** One row per question, language and addressee, saved the first time it's needed so we pay Sarvam only once. */
+export const questionTranslations = pgTable(
+  "question_translations",
+  {
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    // Who it's said to: "female" / "male" change verb endings in many Indian languages.
+    addressee: text("addressee", { enum: ["female", "male", "any"] }).notNull().default("any"),
+    text: text("text").notNull(),
+    // Where the spoken (Bulbul) version is stored, once someone presses Listen.
+    audioKey: text("audio_key"),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.questionId, t.language, t.addressee] }),
+    check("question_translations_addressee_check", sql`${t.addressee} IN ('female', 'male', 'any')`),
+  ],
+);
+
+/** Each parent's journey through the bank: which questions they got and what happened. */
+export const parentQuestions = pgTable(
+  "parent_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => parents.id, { onDelete: "cascade" }),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["current", "talked", "skipped"] }).notNull().default("current"),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("parent_questions_parent_question_unique").on(t.parentId, t.questionId),
+    // At most one "current" question per parent, even if two requests race.
+    uniqueIndex("parent_questions_one_current_idx").on(t.parentId).where(sql`${t.status} = 'current'`),
+    check("parent_questions_status_check", sql`${t.status} IN ('current', 'talked', 'skipped')`),
   ],
 );
 

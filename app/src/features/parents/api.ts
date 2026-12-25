@@ -29,6 +29,8 @@ export function useUpdateParent(id: string) {
       api<ParentDto>(`/api/v1/parents/${id}`, { method: "PATCH", body: input }),
     onSuccess: (parent) => {
       queryClient.setQueryData(itemKey(id), parent);
+      // A new relation or language can change which question (and translation) they get.
+      void queryClient.invalidateQueries({ queryKey: [...itemKey(id), "question"] });
       return queryClient.invalidateQueries({ queryKey: listKey, exact: true });
     },
   });

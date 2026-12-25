@@ -1,12 +1,21 @@
-import type { CreateUserResponse, ParentDto } from "@baatein/contracts";
+import type {
+  CreateUserResponse,
+  CurrentQuestionResponse,
+  ParentDto,
+  QuestionAudioResponse,
+  QuestionDto,
+} from "@baatein/contracts";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { FakeSpeechSynthesizer, FakeTranslator } from "../src/adapters/fakes/language.js";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createContainer } from "../src/container.js";
 
 const container = createContainer(loadEnv());
 const app = createApp(container);
+const translator = container.translator as FakeTranslator;
+const speech = container.speech as FakeSpeechSynthesizer;
 
 const amma = {
   name: "Amma",
@@ -28,14 +37,21 @@ function call(method: string, path: string, opts: { token?: string; body?: unkno
   });
 }
 
-async function signUp(name = "Ravi") {
-  const res = await call("POST", "/api/v1/users", { body: { name, language: "hi-IN" } });
+async function signUp(name = "Ravi", language = "hi-IN") {
+  const res = await call("POST", "/api/v1/users", { body: { name, language } });
   expect(res.status).toBe(201);
   return ((await res.json()) as CreateUserResponse).token;
 }
 
+beforeAll(async () => {
+  await container.questions.syncBank();
+});
+
 beforeEach(async () => {
-  await container.database.db.execute(sql`TRUNCATE users, parents CASCADE`);
+  await container.database.db.execute(sql`TRUNCATE users, parents, question_translations CASCADE`);
+  translator.calls = [];
+  translator.failing = false;
+  speech.calls = [];
 });
 
 afterAll(async () => {
@@ -116,5 +132,131 @@ describe("parents", () => {
   it("treats a malformed id as not found", async () => {
     const token = await signUp();
     expect((await call("GET", "/api/v1/parents/not-a-uuid", { token })).status).toBe(404);
+  });
+});
+
+describe("question ladder", () => {
+  async function setUp(relation = "Amma") {
+    const token = await signUp();
+    const parent = (await (
+      await call("POST", "/api/v1/parents", { token, body: { ...amma, relation } })
+    ).json()) as ParentDto;
+    const base = `/api/v1/parents/${parent.id}/questions`;
+    const current = async () => (await (await call("GET", `${base}/current`, { token })).json()) as CurrentQuestionResponse;
+    const act = async (entryId: string, action: "talked" | "skip") =>
+      (await (await call("POST", `${base}/${entryId}/${action}`, { token })).json()) as CurrentQuestionResponse;
+    return { token, base, current, act };
+  }
+
+  it("gives a stable level-1 question until you act on it", async () => {
+    const { current } = await setUp();
+    const first = await current();
+    expect(first.question?.level).toBe(1);
+    expect(first.progress).toEqual({ talkedCount: 0, unlockedLevel: 1, talksToNextLevel: 2 });
+    expect((await current()).question?.entryId).toBe(first.question?.entryId);
+  });
+
+  it("unlocks level 2 after two conversations and lists them as talked about", async () => {
+    const { token, base, current, act } = await setUp();
+    const q1 = (await current()).question!;
+    const q2 = (await act(q1.entryId, "talked")).question!;
+    const after = await act(q2.entryId, "talked");
+    expect(after.progress.unlockedLevel).toBe(2);
+    expect(after.question?.level).toBe(2);
+
+    const talked = (await (await call("GET", `${base}/talked`, { token })).json()) as QuestionDto[];
+    expect(talked.map((t) => t.entryId)).toEqual([q2.entryId, q1.entryId]);
+  });
+
+  it("gives a different question on skip and ignores a repeated tap on an old one", async () => {
+    const { current, act } = await setUp();
+    const first = (await current()).question!;
+    const second = (await act(first.entryId, "skip")).question!;
+    expect(second.textEn).not.toBe(first.textEn);
+
+    const again = await act(first.entryId, "talked");
+    expect(again.question?.entryId).toBe(second.entryId);
+    expect(again.progress.talkedCount).toBe(0);
+  });
+
+  it("keeps another user out", async () => {
+    const { base } = await setUp();
+    const stranger = await signUp("Stranger");
+    expect((await call("GET", `${base}/current`, { token: stranger })).status).toBe(404);
+  });
+});
+
+describe("question language and voice", () => {
+  // An English-speaking user whose Amma speaks Tamil.
+  async function setUp(userLanguage = "en-IN", parentLanguage = "ta-IN") {
+    const token = await signUp("Ravi", userLanguage);
+    const parent = (await (
+      await call("POST", "/api/v1/parents", { token, body: { ...amma, language: parentLanguage } })
+    ).json()) as ParentDto;
+    const base = `/api/v1/parents/${parent.id}/questions`;
+    const current = async () => (await (await call("GET", `${base}/current`, { token })).json()) as CurrentQuestionResponse;
+    const audio = (entryId: string, target: "me" | "parent") =>
+      call("POST", `${base}/${entryId}/audio`, { token, body: { for: target } });
+    return { token, base, current, audio };
+  }
+
+  it("shows the question in the user's language and, with context, in the parent's", async () => {
+    const { current } = await setUp();
+    const { question } = await current();
+    expect(question?.forMe).toEqual({ language: "en-IN", text: question?.textEn, translated: true });
+    expect(question?.forParent).toEqual({
+      language: "ta-IN",
+      text: `[ta-IN/female] ${question?.textEn}`,
+      translated: true,
+    });
+    // English needs no translation, so only Tamil was translated, and only once.
+    await current();
+    expect(translator.calls).toEqual([{ text: question?.textEn, to: "ta-IN", addressee: "female" }]);
+  });
+
+  it("skips the parent's version when you share a language", async () => {
+    const { current } = await setUp("hi-IN", "hi-IN");
+    const { question } = await current();
+    expect(question?.forMe.language).toBe("hi-IN");
+    expect(question?.forParent).toBeNull();
+  });
+
+  it("falls back to English when translation fails, and retries later", async () => {
+    const { current } = await setUp();
+    translator.failing = true;
+    expect((await current()).question?.forParent).toMatchObject({ language: "en-IN", translated: false });
+    translator.failing = false;
+    expect((await current()).question?.forParent).toMatchObject({ language: "ta-IN", translated: true });
+  });
+
+  it("makes each voice clip once and serves it", async () => {
+    const { current, audio } = await setUp();
+    const entryId = (await current()).question!.entryId;
+
+    const first = (await (await audio(entryId, "me")).json()) as QuestionAudioResponse;
+    const again = (await (await audio(entryId, "me")).json()) as QuestionAudioResponse;
+    expect(again.url).toBe(first.url);
+    const forAmma = (await (await audio(entryId, "parent")).json()) as QuestionAudioResponse;
+    expect(forAmma.url).not.toBe(first.url);
+    expect(speech.calls.map((c) => c.language)).toEqual(["en-IN", "ta-IN"]);
+
+    const file = await app.request(first.url);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("Content-Type")).toBe("audio/mpeg");
+  });
+
+  it("lists talked-about questions without paying for new translations", async () => {
+    const { token, base, current } = await setUp();
+    const q = (await current()).question!;
+    await call("POST", `${base}/${q.entryId}/talked`, { token });
+    const callsBefore = translator.calls.length;
+    const [talked] = (await (await call("GET", `${base}/talked`, { token })).json()) as QuestionDto[];
+    expect(talked?.forParent?.text).toBe(q.forParent?.text);
+    expect(translator.calls.length).toBe(callsBefore);
+  });
+
+  it("only serves generated audio files", async () => {
+    expect((await app.request("/media/audio/questions/nope.mp3")).status).toBe(404);
+    expect((await app.request("/media/audio/%2e%2e/%2e%2e/.env")).status).toBe(404);
   });
 });

@@ -4,7 +4,9 @@ import { logger } from "hono/logger";
 import type { Container } from "./container.js";
 import { requireUser } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { mediaRoutes } from "./modules/media/routes.js";
 import { parentsRoutes } from "./modules/parents/routes.js";
+import { questionsRoutes } from "./modules/questions/routes.js";
 import { usersRoutes } from "./modules/users/routes.js";
 
 export function createApp(container: Container, options: { logRequests?: boolean } = {}) {
@@ -18,14 +20,17 @@ export function createApp(container: Container, options: { logRequests?: boolean
       () => true,
       () => false,
     );
-    return c.json({ ok: db, db, sarvamConfigured: container.sarvam !== null }, db ? 200 : 503);
+    // voice: "sarvam" = real translation and speech, "fake" = test stand-ins, "off" = no API key.
+    return c.json({ ok: db, db, voice: container.voice }, db ? 200 : 503);
   });
 
   const auth = requireUser(container.users);
   const api = new Hono()
     .route("/", usersRoutes(container.users, auth))
-    .route("/parents", parentsRoutes(container.parents, auth));
+    .route("/parents", parentsRoutes(container.parents, auth))
+    .route("/parents", questionsRoutes(container.questions, auth));
   app.route("/api/v1", api);
+  app.route("/media", mediaRoutes(container.storage));
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

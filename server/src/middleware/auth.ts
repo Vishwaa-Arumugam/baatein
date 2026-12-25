@@ -8,6 +8,8 @@ export type AppEnv = { Variables: { user: User } };
 /** Reads "Authorization: Bearer <token>" and puts the matching user on the request. */
 export const requireUser = (users: UsersService) =>
   createMiddleware<AppEnv>(async (c, next) => {
+    // Several route groups share the /parents prefix; only look the user up once per request.
+    if (c.get("user")) return next();
     const token = c.req.header("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     const user = token ? await users.authenticate(token) : null;
     if (!user) throw unauthorized();
