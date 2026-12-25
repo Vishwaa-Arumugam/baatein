@@ -187,3 +187,63 @@ export const questionAudioInput = z.object({ for: z.enum(["me", "parent"]) });
 export type QuestionAudioInput = z.infer<typeof questionAudioInput>;
 /** `url` is a path on the API server, e.g. "/media/audio/questions/…mp3". */
 export type QuestionAudioResponse = { url: string };
+
+// ---------- Calls: guess before, check in after ----------
+
+export const SCALE_MIN = 1;
+export const SCALE_MAX = 10;
+/** A voice note longer than this is cut off (Saaras' quick API takes up to 30 seconds). */
+export const VOICE_NOTE_MAX_SECONDS = 30;
+
+const scale = z.coerce
+  .number("Pick a number")
+  .int()
+  .min(SCALE_MIN, "Pick a number from 1 to 10")
+  .max(SCALE_MAX, "Pick a number from 1 to 10");
+
+export const startCallInput = z.object({
+  parentId: z.uuid(),
+  questionEntryId: z.uuid().optional(),
+  forecastAwkward: scale,
+  forecastJoy: scale,
+});
+export type StartCallInput = z.input<typeof startCallInput>;
+
+/** Sent as multipart form fields (all strings), next to an optional `voiceNote` file. */
+export const debriefInput = z.object({
+  actualAwkward: scale,
+  actualJoy: scale,
+  askedQuestion: z.enum(["true", "false"]).transform((value) => value === "true"),
+});
+export type DebriefFields = { actualAwkward: number; actualJoy: number; askedQuestion: boolean };
+
+export type Feelings = { awkward: number; joy: number };
+
+export type CallDto = {
+  id: string;
+  parentId: string;
+  status: "planned" | "debriefed";
+  /** The question they planned to ask, in the user's language. */
+  question: LocalizedText | null;
+  forecast: Feelings;
+  actual: Feelings | null;
+  askedQuestion: boolean | null;
+  /** What Saaras heard in the voice note. */
+  transcript: string | null;
+  /** The story the parent shared, in a sentence or two. */
+  story: string | null;
+  /** Something to ask about next time. */
+  followUp: string | null;
+  createdAt: string;
+  debriefedAt: string | null;
+};
+
+/** How this parent's calls have gone compared to the guesses, across every check-in so far. */
+export type CallInsight = {
+  checkIns: number;
+  easierThanFeared: number;
+  happierThanExpected: number;
+};
+
+export type CallResponse = { call: CallDto; insight: CallInsight };
+export type PendingCallResponse = { call: CallDto | null };

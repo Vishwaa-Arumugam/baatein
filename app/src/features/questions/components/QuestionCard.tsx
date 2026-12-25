@@ -63,7 +63,7 @@ function QuestionContent({ question, progress, parentId, parentName }: ContentPr
         />
       ) : null}
 
-      <QuestionActions parentId={parentId} entryId={question.entryId} />
+      <QuestionActions parentId={parentId} parentName={parentName} entryId={question.entryId} />
 
       <AppText variant="caption" style={{ textAlign: "center" }}>
         {progressText(progress)}

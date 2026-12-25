@@ -23,7 +23,12 @@
       "output": "single"
     },
     "plugins": [
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Baatein records a short voice note about your call, only when you tap record."
+        }
+      ],
       "expo-router",
       "expo-secure-store",
       "expo-font",

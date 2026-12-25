@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { View } from "react-native";
 import { space } from "../../../shared/theme";
 import { Button } from "../../../shared/ui/Button";
@@ -6,8 +7,10 @@ import { useAnswerQuestion } from "../api";
 
 type Action = "talked" | "skip";
 
-/** "We talked about it ✓" and "Try another". */
-export function QuestionActions({ parentId, entryId }: { parentId: string; entryId: string }) {
+type Props = { parentId: string; parentName: string; entryId: string };
+
+/** "Call Amma" first; "We talked about it" for calls made without the app; "Try another". */
+export function QuestionActions({ parentId, parentName, entryId }: Props) {
   const answer = useAnswerQuestion(parentId);
 
   // Which button is waiting for the server, if any. Both are disabled meanwhile.
@@ -20,8 +23,10 @@ export function QuestionActions({ parentId, entryId }: { parentId: string; entry
   return (
     <View style={{ gap: space.xs }}>
       {answer.isError ? <ErrorNote message={answer.error.message} /> : null}
+      <Button title={`Call ${parentName}`} onPress={() => router.push(`/parent/${parentId}/call`)} disabled={busy} />
       <Button
         title="We talked about it ✓"
+        kind="secondary"
         onPress={() => act("talked")}
         loading={busyAction === "talked"}
         disabled={busy}

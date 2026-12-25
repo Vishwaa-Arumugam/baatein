@@ -52,14 +52,17 @@ async function send(path: string, { method = "GET", body }: Options): Promise<Re
   const headers: Record<string, string> = { Accept: "application/json" };
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-  let jsonBody: string | undefined;
-  if (body !== undefined) {
+  let requestBody: BodyInit | undefined;
+  if (body instanceof FormData) {
+    // Uploads: fetch sets the multipart Content-Type (with its boundary) itself.
+    requestBody = body;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
-    jsonBody = JSON.stringify(body);
+    requestBody = JSON.stringify(body);
   }
 
   try {
-    return await fetch(`${API_URL}${path}`, { method, headers, body: jsonBody });
+    return await fetch(`${API_URL}${path}`, { method, headers, body: requestBody });
   } catch {
     const hint = "Is it running, and are you on the same Wi-Fi?";
     throw new ApiError(0, "network", `Can't reach the server at ${API_URL}. ${hint}`);

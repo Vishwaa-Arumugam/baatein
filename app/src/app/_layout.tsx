@@ -66,6 +66,9 @@ function RootStack() {
         <Stack.Screen name="parent/new" options={{ title: "Add a parent", presentation: "modal" }} />
         <Stack.Screen name="parent/[parentId]/index" options={{ title: "Details" }} />
         <Stack.Screen name="parent/[parentId]/edit" options={{ title: "Edit details" }} />
+        <Stack.Screen name="parent/[parentId]/call" options={{ title: "Before you call" }} />
+        <Stack.Screen name="call/[callId]/debrief" options={{ title: "Check in" }} />
+        <Stack.Screen name="call/[callId]/reveal" options={{ title: "How it went" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="onboarding/index" options={{ headerShown: false, title: "Welcome" }} />

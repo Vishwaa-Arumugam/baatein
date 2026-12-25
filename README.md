@@ -56,10 +56,12 @@ Baatein tries to fix both with very little effort on your side: one good questio
 - **Two languages at once.** The question shows in your language, and underneath in theirs. The translation is told who is talking to whom (a child to their mother, say), so it comes out the way you'd actually say it on a call. For Tamil that's *இன்னைக்கு என்ன சமைச்சீங்க?*, not a textbook sentence.
 - **Listen.** Tap to hear the question spoken in either language.
 - **Talked about.** A running list of what you've already covered with each person.
+- **Before you call:** two quick guesses, how awkward it'll feel and how happy they'll be (1–10). Then one tap opens the phone's dialer.
+- **After the call:** say how it actually went, and optionally record a short voice note ("Amma told me about her first school"). Saaras turns it into text, in whatever language you spoke, and Sarvam 105B pulls out the story and suggests something to ask next time.
+- **How it went:** your guess next to what really happened, plus the story and the follow-up. If you close the app mid-way, the parent's page reminds you to finish the check-in.
 
 ## What's coming before 30 Dec
 
-- **After the call:** a 20-second voice note about how it went. Saaras turns it into text, and Sarvam 105B pulls out the story your parent told and suggests a follow-up for next week.
 - **Kahaani Call:** an optional weekly voice call to your parent, in their language, that gently collects their life stories. It says clearly that it's an AI and only shares a story with you once they've agreed.
 - **Family Book:** the stories collected over time, in both languages.
 - A live link and a demo video.
@@ -68,10 +70,10 @@ Baatein tries to fix both with very little effort on your side: one good questio
 
 | Product | Used for | Status |
 | --- | --- | --- |
-| **Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question | Live |
+| **Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question, and pulling the story and a follow-up out of the voice note | Live |
 | **Mayura** (`mayura:v1`) | Backup translator if Sarvam 105B is unavailable | Live |
 | **Bulbul v4** (`bulbul:v4-flash`) | Speaking the question aloud, one voice per language | Live |
-| **Saaras v4** (`saaras:v4`) | Turning the after-call voice note into text | Next |
+| **Saaras v4** (`saaras:v4`) | Turning the after-call voice note into text (codemix mode, language auto-detected) | Live |
 | **Samvaad** (Voice Agents) | The Kahaani Call | Planned |
 
 ## Languages
@@ -92,6 +94,7 @@ contracts/  Validation rules and types shared by app and server (zod)
 - **The server is split into layers:** routes → services → repositories. Sarvam, Postgres and file storage sit behind small interfaces, so tests can swap in fakes.
 - **Credits are spent once.** Each translation is saved in the database, and audio is generated only when someone taps Listen, then saved and reused. Two taps at the same moment still make a single Sarvam call.
 - **It doesn't break when Sarvam can't be reached.** If translation fails (no key, out of credits), the question falls back to English instead of breaking the screen.
+- **Voice notes stay private.** They're saved on the server for transcription and never served back out.
 - **Tests never call Sarvam.** They run against a separate test database with fake providers, and the server refuses to start in test mode without them.
 
 ## Running it locally
@@ -147,6 +150,10 @@ All routes are under `/api/v1` unless noted, and need `Authorization: Bearer <to
 | GET | `/parents/:id/questions/talked` | What you've already talked about |
 | POST | `/parents/:id/questions/:entryId/audio` | `{ "for": "me" \| "parent" }` → `{ url }` of the spoken question |
 | GET | `/media/audio/…` | The audio files themselves |
+| POST | `/calls` | Start a call: `{ parentId, questionEntryId?, forecastAwkward, forecastJoy }` |
+| GET | `/calls/:id` | The call, and how this parent's calls have gone compared to your guesses |
+| POST | `/calls/:id/debrief` | Multipart: `actualAwkward`, `actualJoy`, `askedQuestion`, optional `voiceNote` file |
+| GET | `/parents/:id/calls/pending` | A recent call that still needs its check-in |
 
 Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 - **400:** bad input, with a message for each field.
@@ -159,5 +166,5 @@ Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 | Day | What happened |
 | --- | --- |
 | 25 Dec | App and server set up, profiles and parents, the question ladder, translation with Sarvam 105B and Mayura, voice with Bulbul |
-| 26 Dec | The after-call voice note with Saaras |
+| 25 Dec (evening) | Before/after the call, voice note with Saaras, story notes with Sarvam 105B |
 | 27–29 Dec | Kahaani Call, Family Book, live link, demo video |

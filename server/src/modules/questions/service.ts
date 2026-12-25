@@ -11,6 +11,9 @@ import type { QuestionLocalizer } from "./localizer.js";
 export type LocalizedEntry = { entry: QuestionEntry; texts: QuestionTexts };
 export type CurrentQuestion = { question: LocalizedEntry | null; progress: LadderProgress };
 
+/** A question chosen for a call: its English text and how the user sees it. */
+export type PlannedQuestion = { entryId: string; textEn: string; forMe: LocalizedText };
+
 /** "translate" may call Sarvam; "saved" only reads what's already been translated (free). */
 type TextMode = "translate" | "saved";
 
@@ -67,6 +70,16 @@ export class QuestionsService {
     if (target === "parent") language = parent.language;
 
     return this.localizer.audioKey(entry.question, language as LanguageCode, addresseeFor(parent.relation));
+  }
+
+  /** One of the parent's questions, in the user's language. Only reads saved translations (free). */
+  async plannedQuestion(user: User, parent: Parent, entryId: string): Promise<PlannedQuestion | null> {
+    const entries = await this.repo.listEntries(parent.id);
+    const entry = entries.find((e) => e.id === entryId);
+    if (!entry) return null;
+
+    const forMe = await this.textIn(entry.question, user.language, addresseeFor(parent.relation), "saved");
+    return { entryId: entry.id, textEn: entry.question.textEn, forMe };
   }
 
   private async localizedCurrent(user: User, parent: Parent): Promise<CurrentQuestion> {

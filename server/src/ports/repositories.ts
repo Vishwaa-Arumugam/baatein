@@ -1,6 +1,9 @@
 import type { BankQuestion } from "../modules/questions/bank.js";
 import type {
   Addressee,
+  Call,
+  CallDebrief,
+  NewCall,
   Parent,
   ParentFields,
   ProfileFields,
@@ -45,4 +48,15 @@ export interface TranslationsRepository {
   /** Saves a translation; if one already exists for the key, the existing one is kept. */
   save(row: TranslationKey & { text: string }): Promise<void>;
   setAudioKey(key: TranslationKey, audioKey: string): Promise<void>;
+}
+
+export interface CallsRepository {
+  create(data: NewCall): Promise<Call>;
+  /** The call, only if it belongs to one of this user's parents. */
+  findForUser(userId: string, callId: string): Promise<Call | null>;
+  saveDebrief(callId: string, debrief: CallDebrief): Promise<Call>;
+  /** Finished check-ins for a parent, oldest first. */
+  listDebriefed(parentId: string): Promise<Call[]>;
+  /** The most recent call that still needs its check-in, if it was started after `since`. */
+  findPlannedSince(parentId: string, since: Date): Promise<Call | null>;
 }

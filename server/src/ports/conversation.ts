@@ -1,0 +1,24 @@
+import type { LanguageCode } from "@baatein/contracts";
+
+export type VoiceNote = { data: Uint8Array; fileName: string; contentType: string };
+export type Transcript = { text: string; language: string | null };
+
+export interface SpeechToText {
+  transcribe(note: VoiceNote): Promise<Transcript>;
+}
+
+export type StoryInput = {
+  transcript: string;
+  parentName: string;
+  relation: string;
+  /** The question they planned to ask, if any (English). */
+  question: string | null;
+  /** The language the user reads in; the story and follow-up are written in it. */
+  replyLanguage: LanguageCode;
+};
+
+export type StoryNotes = { story: string | null; followUp: string | null };
+
+export interface StoryExtractor {
+  extract(input: StoryInput): Promise<StoryNotes>;
+}

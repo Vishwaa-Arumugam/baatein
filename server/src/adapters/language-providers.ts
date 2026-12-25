@@ -1,11 +1,20 @@
 import { SarvamAIClient } from "sarvamai";
 import type { Env } from "../config/env.js";
+import type { SpeechToText, StoryExtractor } from "../ports/conversation.js";
 import type { BlobStorage, SpeechSynthesizer, Translator } from "../ports/language.js";
 import { FallbackTranslator } from "./composite/fallback-translator.js";
+import {
+  FakeSpeechToText,
+  FakeStoryExtractor,
+  UnavailableSpeechToText,
+  UnavailableStoryExtractor,
+} from "./fakes/conversation.js";
 import { FakeSpeechSynthesizer, FakeTranslator } from "./fakes/language.js";
 import { UnavailableSpeechSynthesizer, UnavailableTranslator } from "./fakes/unavailable.js";
 import { SarvamMayuraTranslator } from "./sarvam/mayura-translator.js";
 import { SarvamSpeechSynthesizer } from "./sarvam/speech.js";
+import { SarvamSpeechToText } from "./sarvam/speech-to-text.js";
+import { SarvamStoryExtractor } from "./sarvam/story-extractor.js";
 import { SarvamTranslator } from "./sarvam/translator.js";
 import { LocalDiskStorage, MemoryStorage } from "./storage/local-disk.js";
 
@@ -16,6 +25,8 @@ export type LanguageProviders = {
   voice: VoiceMode;
   translator: Translator;
   speech: SpeechSynthesizer;
+  speechToText: SpeechToText;
+  storyExtractor: StoryExtractor;
   storage: BlobStorage;
 };
 
@@ -26,6 +37,8 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       voice: "fake",
       translator: new FakeTranslator(),
       speech: new FakeSpeechSynthesizer(),
+      speechToText: new FakeSpeechToText(),
+      storyExtractor: new FakeStoryExtractor(),
       storage: new MemoryStorage(),
     };
   }
@@ -37,6 +50,8 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       voice: "off",
       translator: new UnavailableTranslator(),
       speech: new UnavailableSpeechSynthesizer(),
+      speechToText: new UnavailableSpeechToText(),
+      storyExtractor: new UnavailableStoryExtractor(),
       storage,
     };
   }
@@ -47,6 +62,8 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     voice: "sarvam",
     translator: createSarvamTranslator(client, env.TRANSLATOR),
     speech: new SarvamSpeechSynthesizer(client),
+    speechToText: new SarvamSpeechToText(client),
+    storyExtractor: new SarvamStoryExtractor(client),
     storage,
   };
 }

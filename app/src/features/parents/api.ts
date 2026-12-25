@@ -8,8 +8,13 @@ const itemKey = (id: string) => ["parents", id] as const;
 export const useParents = () =>
   useQuery({ queryKey: listKey, queryFn: () => api<ParentDto[]>("/api/v1/parents") });
 
+/** Waits (stays pending) until `id` is known. */
 export const useParent = (id: string) =>
-  useQuery({ queryKey: itemKey(id), queryFn: () => api<ParentDto>(`/api/v1/parents/${id}`) });
+  useQuery({
+    queryKey: itemKey(id),
+    queryFn: () => api<ParentDto>(`/api/v1/parents/${id}`),
+    enabled: id !== "",
+  });
 
 export function useCreateParent() {
   const queryClient = useQueryClient();

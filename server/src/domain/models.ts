@@ -58,3 +58,31 @@ export type QuestionTranslation = {
   text: string;
   audioKey: string | null;
 };
+
+export type CallStatus = "planned" | "debriefed";
+
+export type Call = {
+  id: string;
+  parentId: string;
+  questionEntryId: string | null;
+  status: CallStatus;
+  forecastAwkward: number;
+  forecastJoy: number;
+  actualAwkward: number | null;
+  actualJoy: number | null;
+  askedQuestion: boolean | null;
+  voiceNoteKey: string | null;
+  transcript: string | null;
+  story: string | null;
+  followUp: string | null;
+  debriefedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type NewCall = Pick<Call, "parentId" | "questionEntryId" | "forecastAwkward" | "forecastJoy">;
+
+export type CallDebrief = Pick<
+  Call,
+  "actualAwkward" | "actualJoy" | "askedQuestion" | "voiceNoteKey" | "transcript" | "story" | "followUp"
+>;

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
+import { PendingCheckIn } from "../../../features/calls/components/PendingCheckIn";
 import { useDeleteParent, useParent } from "../../../features/parents/api";
 import { ParentDetailsCard } from "../../../features/parents/components/ParentDetailsCard";
 import { QuestionCard } from "../../../features/questions/components/QuestionCard";
@@ -31,6 +32,7 @@ export default function ParentPage() {
         <AppText variant="caption">{p.relation}</AppText>
       </View>
 
+      <PendingCheckIn parentId={p.id} parentName={p.name} />
       <QuestionCard parentId={p.id} parentName={p.name} />
       <ParentDetailsCard parent={p} />
       <TalkedList parentId={p.id} />

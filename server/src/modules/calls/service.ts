@@ -1,0 +1,182 @@
+import type { CallInsight, DebriefFields, LanguageCode, LocalizedText } from "@baatein/contracts";
+import { notFound } from "../../core/errors.js";
+import type { Call, Parent, User } from "../../domain/models.js";
+import type { SpeechToText, StoryExtractor, StoryNotes, VoiceNote } from "../../ports/conversation.js";
+import type { BlobStorage } from "../../ports/language.js";
+import type { CallsRepository } from "../../ports/repositories.js";
+import type { ParentsService } from "../parents/service.js";
+import type { PlannedQuestion, QuestionsService } from "../questions/service.js";
+import { callInsight } from "./insight.js";
+
+/** A call that was started but never checked in on is only offered again for this long. */
+const PENDING_WINDOW_HOURS = 24;
+
+export type StartCall = {
+  parentId: string;
+  questionEntryId?: string;
+  forecastAwkward: number;
+  forecastJoy: number;
+};
+
+export type CallView = { call: Call; question: LocalizedText | null; insight: CallInsight };
+
+export class CallsService {
+  constructor(
+    private readonly repo: CallsRepository,
+    private readonly parents: ParentsService,
+    private readonly questions: QuestionsService,
+    private readonly storage: BlobStorage,
+    private readonly speechToText: SpeechToText,
+    private readonly storyExtractor: StoryExtractor,
+  ) {}
+
+  /** Saves the guess made before calling. */
+  async start(user: User, input: StartCall): Promise<CallView> {
+    const parent = await this.parents.get(user.id, input.parentId);
+    const question = await this.findQuestion(user, parent, input.questionEntryId ?? null);
+
+    let questionEntryId: string | null = null;
+    if (question) questionEntryId = question.entryId;
+
+    const call = await this.repo.create({
+      parentId: parent.id,
+      questionEntryId,
+      forecastAwkward: input.forecastAwkward,
+      forecastJoy: input.forecastJoy,
+    });
+    return this.view(user, parent, call);
+  }
+
+  async get(user: User, callId: string): Promise<CallView> {
+    const call = await this.findCall(user, callId);
+    const parent = await this.parents.get(user.id, call.parentId);
+    return this.view(user, parent, call);
+  }
+
+  /** A recent call to this parent that still needs its check-in, if any. */
+  async pending(user: User, parentId: string): Promise<CallView | null> {
+    const parent = await this.parents.get(user.id, parentId);
+    const since = new Date(Date.now() - PENDING_WINDOW_HOURS * 60 * 60 * 1000);
+    const call = await this.repo.findPlannedSince(parent.id, since);
+    if (!call) return null;
+    return this.view(user, parent, call);
+  }
+
+  /**
+   * Saves how the call went. If there's a voice note, Saaras transcribes it and Sarvam 105B
+   * pulls out the story. If either fails, the check-in is still saved without them.
+   */
+  async debrief(user: User, callId: string, fields: DebriefFields, note: VoiceNote | null): Promise<CallView> {
+    const call = await this.findCall(user, callId);
+    const parent = await this.parents.get(user.id, call.parentId);
+
+    // A second submit (e.g. a double tap) changes nothing.
+    if (call.status === "debriefed") return this.view(user, parent, call);
+
+    const question = await this.findQuestion(user, parent, call.questionEntryId);
+    const voiceNoteKey = await this.saveVoiceNote(call.id, note);
+    const transcript = await this.transcribe(note);
+    const notes = await this.extractStory(transcript, user, parent, question);
+
+    if (fields.askedQuestion && call.questionEntryId) {
+      await this.questions.resolve(user, parent.id, call.questionEntryId, "talked");
+    }
+
+    const saved = await this.repo.saveDebrief(call.id, {
+      actualAwkward: fields.actualAwkward,
+      actualJoy: fields.actualJoy,
+      askedQuestion: fields.askedQuestion,
+      voiceNoteKey,
+      transcript,
+      story: notes.story,
+      followUp: notes.followUp,
+    });
+    return this.view(user, parent, saved);
+  }
+
+  private async view(user: User, parent: Parent, call: Call): Promise<CallView> {
+    const question = await this.findQuestion(user, parent, call.questionEntryId);
+    const checkIns = await this.repo.listDebriefed(parent.id);
+
+    let questionText: LocalizedText | null = null;
+    if (question) questionText = question.forMe;
+
+    return { call, question: questionText, insight: callInsight(checkIns) };
+  }
+
+  private async findCall(user: User, callId: string): Promise<Call> {
+    const call = await this.repo.findForUser(user.id, callId);
+    if (!call) throw notFound("Call");
+    return call;
+  }
+
+  private async findQuestion(user: User, parent: Parent, entryId: string | null): Promise<PlannedQuestion | null> {
+    if (!entryId) return null;
+    return this.questions.plannedQuestion(user, parent, entryId);
+  }
+
+  private async saveVoiceNote(callId: string, note: VoiceNote | null): Promise<string | null> {
+    if (!note) return null;
+    const key = `voice-notes/${callId}.${extensionFor(note)}`;
+    await this.storage.put(key, note.data, note.contentType);
+    return key;
+  }
+
+  /** Null when there's no note, or Saaras couldn't be reached. */
+  private async transcribe(note: VoiceNote | null): Promise<string | null> {
+    if (!note) return null;
+    try {
+      const transcript = await this.speechToText.transcribe(note);
+      if (transcript.text === "") return null;
+      return transcript.text;
+    } catch (e) {
+      console.warn(`Saving the check-in without a transcript: ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  private async extractStory(
+    transcript: string | null,
+    user: User,
+    parent: Parent,
+    question: PlannedQuestion | null,
+  ): Promise<StoryNotes> {
+    const empty: StoryNotes = { story: null, followUp: null };
+    if (!transcript) return empty;
+
+    let questionText: string | null = null;
+    if (question) questionText = question.textEn;
+
+    try {
+      return await this.storyExtractor.extract({
+        transcript,
+        parentName: parent.name,
+        relation: parent.relation,
+        question: questionText,
+        replyLanguage: user.language as LanguageCode,
+      });
+    } catch (e) {
+      console.warn(`Saving the check-in without story notes: ${(e as Error).message}`);
+      return empty;
+    }
+  }
+}
+
+const EXTENSIONS: Record<string, string> = {
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/m4a": "m4a",
+  "audio/webm": "webm",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+};
+
+function extensionFor(note: VoiceNote): string {
+  const type = note.contentType.split(";")[0] ?? "";
+  const fromType = EXTENSIONS[type];
+  if (fromType) return fromType;
+
+  const fromName = note.fileName.split(".").pop();
+  if (fromName && /^[a-z0-9]{2,5}$/i.test(fromName)) return fromName.toLowerCase();
+  return "bin";
+}

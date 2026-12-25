@@ -123,6 +123,45 @@ export const parentQuestions = pgTable(
   ],
 );
 
+/** One call to a parent: the guess before, and how it really went after. */
+export const callSessions = pgTable(
+  "call_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => parents.id, { onDelete: "cascade" }),
+    // The question they planned to ask. Kept even if the question history is cleared.
+    questionEntryId: uuid("question_entry_id").references(() => parentQuestions.id, { onDelete: "set null" }),
+    // "planned" until the after-call check-in is done, then "debriefed".
+    status: text("status", { enum: ["planned", "debriefed"] }).notNull().default("planned"),
+    // Before the call, 1–10.
+    forecastAwkward: smallint("forecast_awkward").notNull(),
+    forecastJoy: smallint("forecast_joy").notNull(),
+    // After the call, 1–10.
+    actualAwkward: smallint("actual_awkward"),
+    actualJoy: smallint("actual_joy"),
+    askedQuestion: boolean("asked_question"),
+    // The after-call voice note: where it's stored, and what Saaras heard.
+    voiceNoteKey: text("voice_note_key"),
+    transcript: text("transcript"),
+    // What Sarvam 105B pulled out of the voice note.
+    story: text("story"),
+    followUp: text("follow_up"),
+    debriefedAt: timestamp("debriefed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("call_sessions_parent_id_idx").on(t.parentId),
+    check("call_sessions_status_check", sql`${t.status} IN ('planned', 'debriefed')`),
+    check("call_sessions_forecast_check", sql`${t.forecastAwkward} BETWEEN 1 AND 10 AND ${t.forecastJoy} BETWEEN 1 AND 10`),
+    check(
+      "call_sessions_actual_check",
+      sql`(${t.actualAwkward} IS NULL OR ${t.actualAwkward} BETWEEN 1 AND 10) AND (${t.actualJoy} IS NULL OR ${t.actualJoy} BETWEEN 1 AND 10)`,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Parent = typeof parents.$inferSelect;
