@@ -1,18 +1,31 @@
 import { serve } from "@hono/node-server";
-import { Hono } from "hono";
-import { SarvamAIClient } from "sarvamai";
+import { networkInterfaces } from "node:os";
+import { createApp } from "./app.js";
+import { loadEnv } from "./config/env.js";
+import { createContainer } from "./container.js";
 
-const apiKey = process.env.SARVAM_API_KEY;
-const port = Number(process.env.PORT ?? 8787);
+const env = loadEnv();
+const container = createContainer(env);
+const app = createApp(container, { logRequests: true });
 
-// The key lives only on the server; the mobile app never sees it.
-export const sarvam = apiKey ? new SarvamAIClient({ apiSubscriptionKey: apiKey }) : null;
+// The phone reaches the laptop through its Wi-Fi address, not "localhost".
+const lanIp = Object.values(networkInterfaces())
+  .flat()
+  .find((i) => i?.family === "IPv4" && !i.internal)?.address;
 
-const app = new Hono();
-
-app.get("/health", (c) => c.json({ ok: true, sarvamConfigured: sarvam !== null }));
-
-serve({ fetch: app.fetch, port }, (info) => {
+const server = serve({ fetch: app.fetch, port: env.PORT }, async (info) => {
   console.log(`Baatein server on http://localhost:${info.port}`);
-  if (!sarvam) console.warn("SARVAM_API_KEY is not set; copy .env.example to .env");
+  if (lanIp) console.log(`From your phone:  http://${lanIp}:${info.port}`);
+  if (!container.sarvam) console.warn("SARVAM_API_KEY is not set; Sarvam features are off");
+  await container.database.ping().then(
+    () => console.log("Database connected"),
+    (err: Error) => console.error(`Database NOT reachable: ${err.message}`),
+  );
 });
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    server.close();
+    void container.database.close().finally(() => process.exit(0));
+  });
+}
