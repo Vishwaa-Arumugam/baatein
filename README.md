@@ -47,6 +47,7 @@ Questions live in `server/src/modules/questions/bank.ts` (4 levels: Everyday, Me
 Each question is shown and read aloud in **your** language (from your profile), plus in the parent's language when it's different, so you know how to say it to them.
 
 - **Translation:** `sarvam-105b`, with reasoning off. It's told who is speaking to whom (an adult child to their mother, father or elder), so it uses natural, respectful spoken language instead of a literal translation. English never calls Sarvam.
+- **Backup translation:** Mayura (`mayura:v1`, `modern-colloquial` mode) takes over if Sarvam 105B fails. Set `TRANSLATOR=mayura` in `server/.env` to make Mayura the main translator instead (it mixes in more English words, like "cook").
 - **Voice:** Bulbul `bulbul:v4-flash`, with one warm voice per language (see `server/src/adapters/sarvam/speech.ts`). If a voice is ever rejected, it falls back to `bulbul:v3`.
 - **Credits are spent once:** each translation is saved in `question_translations`. Audio is made only when someone presses Listen, then saved under `server/storage/` and reused.
 - **No key?** Questions stay in English and Listen explains that voice is off.

@@ -9,6 +9,8 @@ const envSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+  // Main translator; the other one is the backup. sarvam-105b understands who's talking to whom.
+  TRANSLATOR: z.enum(["sarvam-105b", "mayura"]).default("sarvam-105b"),
   // Where generated audio is saved.
   STORAGE_DIR: z.string().default("./storage"),
   SARVAM_API_KEY: z

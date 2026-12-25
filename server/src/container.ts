@@ -1,5 +1,6 @@
 import { SarvamAIClient } from "sarvamai";
 import { FakeSpeechSynthesizer, FakeTranslator } from "./adapters/fakes/language.js";
+import { FallbackTranslator } from "./adapters/composite/fallback-translator.js";
 import { UnavailableSpeechSynthesizer, UnavailableTranslator } from "./adapters/fakes/unavailable.js";
 import { createDatabase } from "./adapters/persistence/postgres/client.js";
 import { PostgresParentsRepository } from "./adapters/persistence/postgres/parents-repository.js";
@@ -7,6 +8,7 @@ import { PostgresQuestionsRepository } from "./adapters/persistence/postgres/que
 import { PostgresTranslationsRepository } from "./adapters/persistence/postgres/translations-repository.js";
 import { PostgresUsersRepository } from "./adapters/persistence/postgres/users-repository.js";
 import { SarvamSpeechSynthesizer } from "./adapters/sarvam/speech.js";
+import { SarvamMayuraTranslator } from "./adapters/sarvam/mayura-translator.js";
 import { SarvamTranslator } from "./adapters/sarvam/translator.js";
 import { LocalDiskStorage, MemoryStorage } from "./adapters/storage/local-disk.js";
 import type { Env } from "./config/env.js";
@@ -29,7 +31,11 @@ export function createContainer(env: Env) {
   const translator = env.USE_FAKES
     ? new FakeTranslator()
     : sarvam
-      ? new SarvamTranslator(sarvam)
+      ? new FallbackTranslator(
+          env.TRANSLATOR === "mayura"
+            ? [new SarvamMayuraTranslator(sarvam), new SarvamTranslator(sarvam)]
+            : [new SarvamTranslator(sarvam), new SarvamMayuraTranslator(sarvam)],
+        )
       : new UnavailableTranslator();
   const speech = env.USE_FAKES
     ? new FakeSpeechSynthesizer()
