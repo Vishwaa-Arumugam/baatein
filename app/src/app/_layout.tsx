@@ -16,7 +16,7 @@ import { colors, fonts } from "../shared/theme";
 
 void SplashScreen.preventAutoHideAsync();
 // Let questions play even when the iPhone's silent switch is on.
-setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+setAudioModeAsync({ playsInSilentMode: true }).catch(() => { });
 
 export default function RootLayout() {
   const [queryClient] = useState(

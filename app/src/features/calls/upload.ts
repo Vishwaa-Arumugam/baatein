@@ -1,4 +1,5 @@
 import type { DebriefFields } from "@baatein/contracts";
+import { File } from "expo-file-system";
 import { Platform } from "react-native";
 
 /** The check-in as multipart form data, with the voice note attached if there is one. */
@@ -20,9 +21,10 @@ async function appendVoiceNote(form: FormData, uri: string) {
     return;
   }
 
-  // On a phone, React Native reads the file itself from this { uri, name, type } object.
-  const file = { uri, name: "voice-note.m4a", type: "audio/mp4" };
-  form.append("voiceNote", file as unknown as Blob);
+  // On a phone, Expo's fetch only uploads real file objects (not React Native's old
+  // { uri, name, type } shape), so wrap the recording in an expo-file-system File.
+  const file = new File(uri);
+  form.append("voiceNote", file, file.name);
 }
 
 function webExtension(mimeType: string): string {

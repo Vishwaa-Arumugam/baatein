@@ -63,9 +63,11 @@ async function send(path: string, { method = "GET", body }: Options): Promise<Re
 
   try {
     return await fetch(`${API_URL}${path}`, { method, headers, body: requestBody });
-  } catch {
+  } catch (error) {
+    // Keep the real reason: not every fetch failure is a Wi-Fi problem.
+    console.warn(`Request to ${path} failed:`, error);
     const hint = "Is it running, and are you on the same Wi-Fi?";
-    throw new ApiError(0, "network", `Can't reach the server at ${API_URL}. ${hint}`);
+    throw new ApiError(0, "network", `Can't reach the server at ${API_URL}. ${hint} (${errorMessage(error)})`);
   }
 }
 
