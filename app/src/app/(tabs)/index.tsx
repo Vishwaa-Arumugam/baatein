@@ -16,7 +16,7 @@ export default function Home() {
   const list = parents.data ?? [];
 
   let greeting = "Namaste";
-  if (me.data) greeting = `Namaste, ${me.data.name}`;
+  if (me.data) greeting = `Hello, ${me.data.name}`;
 
   let addLabel = "Add a parent";
   if (list.length > 0) addLabel = "Add another";

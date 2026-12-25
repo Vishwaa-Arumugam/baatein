@@ -2,85 +2,177 @@
 
 **Call home more. Talk about more.**
 
-Baatein is a small app that helps you call your parents and grandparents more often, and actually talk about something when you do. It works in 11 Indian languages, so the question you want to ask can reach Amma or Nani in the language they're most comfortable in.
+Baatein helps you call your parents and grandparents more often, and actually talk about something when you do. It works in 11 Indian languages, so the question you want to ask reaches Amma or Paati in the language she's most at home in.
 
-I'm building it for the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), track *Call Family More*.
+It is not an AI that talks to your parents for you. It's the opposite. Baatein is there to help you have that call yourself, and it gets out of the way as you get better at it. The aim is that one day you don't need it at all.
+
+Built for the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), track *Call Family More*.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/01-welcome.png" width="200" alt="Welcome screen"></td>
-    <td><img src="docs/screenshots/04-home.png" width="200" alt="Home with parent cards"></td>
     <td><img src="docs/screenshots/05-question.png" width="200" alt="This week's question in English and Tamil"></td>
+    <td><img src="docs/screenshots/06-before-call.png" width="200" alt="Guessing how the call will go"></td>
+    <td><img src="docs/screenshots/07-check-in.png" width="200" alt="Checking in after the call with a voice note"></td>
   </tr>
   <tr>
-    <td align="center">Welcome</td>
+    <td align="center">1. One good question,<br>in your language and hers</td>
+    <td align="center">2. Guess how<br>the call will go</td>
+    <td align="center">3. Call, then check in<br>with a voice note</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/08-reveal.png" width="200" alt="Guess versus what actually happened"></td>
+    <td><img src="docs/screenshots/09-story.png" width="200" alt="The story Amma shared and a follow-up question"></td>
+    <td><img src="docs/screenshots/04-home.png" width="200" alt="Home with the people you call"></td>
+  </tr>
+  <tr>
+    <td align="center">4. See how wrong<br>the guess was</td>
+    <td align="center">5. Keep the story,<br>get a follow-up</td>
     <td align="center">Your people</td>
-    <td align="center">This week's question</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/02-profile.png" width="200" alt="Profile with language choice"></td>
-    <td><img src="docs/screenshots/03-add-parent.png" width="200" alt="Adding a parent"></td>
-    <td></td>
-  </tr>
-  <tr>
-    <td align="center">Pick your language</td>
-    <td align="center">Add Amma</td>
-    <td></td>
   </tr>
 </table>
 
-A full demo video is coming at the end of the hackathon.
+The story in screenshot 5 is real model output. A Tamil voice note went through Saaras v4, then Sarvam 105B turned it into the story and the follow-up. A full demo video is coming on the last day.
 
-## Why
+---
 
-A lot of us live in a different city from our parents. The calls still happen, but they shrink into the same three lines: *saaptiya? aama. vera enna?* Ten minutes later you hang up knowing nothing new about them.
+## The problem
 
-Two things get in the way:
+Most of us live in a different city from our parents. The calls still happen, but they shrink into the same three lines:
 
-1. **Not knowing what to say.** Asking something deeper ("what was your first job like?") feels odd out of nowhere, so we don't.
-2. **Language.** Plenty of us think in English now, while Amma, Appa and especially our grandparents are at home in Tamil, Telugu, Bengali or Punjabi. You know what you want to ask, but not how to say it naturally in their language.
+> "Saaptiya?" "Aama." "Vera enna?"
 
-Baatein tries to fix both with very little effort on your side: one good question a week, shown in your language and theirs, and read out loud so you can hear how to say it.
+Ten minutes later you hang up knowing nothing new about the people who raised you.
 
-## What it does today
+It isn't that we don't care. Ask anyone why they don't call more, or why the calls stay shallow, and the answers sound like this:
 
-- **Your profile.** Just a name and the language you think in. No password; your login stays on your phone.
-- **Your people.** Add Amma, Appa, Dadi, Nani and others with their number, their language, and a weekly call slot ("Sundays at 10:30 AM").
-- **This week's question.** Each person gets one question at a time from a ladder of 40, in four levels:
-  - **Everyday:** "What did you cook today?"
-  - **Memory:** "What was the first film you saw in a theatre?"
-  - **Meaning:** "What are you most proud of?"
-  - **Legacy:** "Which family recipe should never be lost?"
+- "It'll be awkward. We won't know what to talk about."
+- "She's busy, she doesn't really need me to call."
+- "I don't know how to ask her about real things."
+- "My Tamil isn't good enough for a proper conversation." (Or Telugu, or Bengali. Many of us think in English now; our grandparents don't.)
 
-  Every two conversations unlock the next level. A grandparent won't get "What was I like as a baby?", and nobody gets the same question twice.
-- **Two languages at once.** The question shows in your language, and underneath in theirs. The translation is told who is talking to whom (a child to their mother, say), so it comes out the way you'd actually say it on a call. For Tamil that's *இன்னைக்கு என்ன சமைச்சீங்க?*, not a textbook sentence.
-- **Listen.** Tap to hear the question spoken in either language.
-- **Talked about.** A running list of what you've already covered with each person.
-- **Before you call:** two quick guesses, how awkward it'll feel and how happy they'll be (1–10). Then one tap opens the phone's dialer.
-- **After the call:** say how it actually went, and optionally record a short voice note ("Amma told me about her first school"). Saaras turns it into text, in whatever language you spoke, and Sarvam 105B pulls out the story and suggests something to ask next time.
-- **How it went:** your guess next to what really happened, plus the story and the follow-up. If you close the app mid-way, the parent's page reminds you to finish the check-in.
+There's one more reason: we forget. That's the easy one, and every reminder app already solves it. The others are about what we *believe* the call will be like, and those beliefs turn out to be wrong.
 
-## What's coming before 30 Dec
+## The psychology behind Baatein
 
-- **Kahaani Call:** an optional weekly voice call to your parent, in their language, that gently collects their life stories. It says clearly that it's an AI and only shares a story with you once they've agreed.
-- **Family Book:** the stories collected over time, in both languages.
-- A live link and a demo video.
+### It's a forecasting error, not a lack of love
+
+A run of careful experiments, most of them preregistered, has looked at exactly this. People predict how a conversation will go, have it, then report how it actually went. The predictions are consistently too pessimistic:
+
+| What we believe | What the research found | Source |
+| --- | --- | --- |
+| "A call will be awkward; a text is safer." | Voice builds stronger bonds than text, with **no** more awkwardness. People still expect voice to be worse, and pick text. | [Kumar & Epley 2021, *J. Exp. Psychology: General*](https://doi.org/10.1037/xge0000962) |
+| "She won't care that much that I called." | People **underestimate how much others appreciate being reached out to**, and the gap is bigger the more distant the tie. | [Liu, Rim, Min & Min 2023, *JPSP*](https://doi.org/10.1037/pspi0000402) |
+| "Deep questions will be uncomfortable." | Deep conversations feel less awkward and more connecting than predicted, so people stay "overly shallow". | [Kardas, Kumar & Epley 2022, *JPSP*](https://doi.org/10.1037/pspa0000281) |
+| "They probably don't enjoy talking to me." | People underestimate how much others like them after a conversation (the "liking gap"). | [Boothby et al. 2018, *Psychological Science*](https://doi.org/10.1177/0956797618783714) |
+
+Family is a special case. Closeness with family tends to hold even with little contact, while friendships fade ([Roberts & Dunbar 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626528/)). So with parents the problem usually isn't *how often*; it's *how deep*. The calls happen; nothing gets said.
+
+### Fix the belief, not the willpower
+
+Allen Carr's *Easy Way* doesn't give smokers willpower. It removes the belief that cigarettes give them something, and it has held up in randomised trials ([Tobacco Control 2019](https://doi.org/10.1136/tobaccocontrol-2018-054243)). Baatein applies the same idea to calling home.
+
+Nagging ("You haven't called Amma in 9 days!") adds guilt and leaves the belief alone. What changes a belief is **seeing it be wrong, in your own life, over and over**. So the core of Baatein is simple. Before each call you write down what you expect. After the call you write down what happened. Then the app puts the two side by side.
+
+### What actually helps a conversation
+
+| Idea | Evidence | Where it shows up in Baatein |
+| --- | --- | --- |
+| **Go deeper gradually.** Closeness grows when questions escalate step by step, not when you jump to the big ones. | The "36 questions" study ([Aron et al. 1997](https://doi.org/10.1177/0146167297234003)); StoryCorps' [Great Questions](https://storycorps.org/participate/great-questions/) | The question ladder: Everyday → Memory → Meaning → Legacy |
+| **Ask elders about their lives.** Life review and reminiscence reduce depression in older adults. | Meta-analysis of 128 studies, depression g≈0.57 ([Pinquart & Forstmeier 2012](https://doi.org/10.1080/13607863.2011.651434)) | Levels 2–4, and the planned Kahaani Call |
+| **Short, warm phone calls matter.** Briefly trained young volunteers calling older adults for 4 weeks reduced their loneliness, depression and anxiety. | RCT, n=240 ([Kahlon et al. 2021, *JAMA Psychiatry*](https://doi.org/10.1001/jamapsychiatry.2021.0113)) | The whole product. The call is the intervention. |
+| **Knowing family stories is good for the next generation.** | "Do You Know?" scores correlate with children's self-esteem and resilience (correlational) ([Duke et al. 2008](https://doi.org/10.1037/0033-3204.45.2.268)) | Stories kept from every call; the planned Family Book |
+| **Tie it to a moment.** If-then plans ("after Sunday breakfast, I call Amma") make follow-through much more likely. | d≈0.65 ([Gollwitzer & Sheeran 2006](https://doi.org/10.1016/S0065-2601%2806%2938002-1)) | The weekly call slot for each person |
+
+And why it matters at all: across 148 studies, stronger social connection goes with a 50% higher chance of survival ([Holt-Lunstad et al. 2010](https://doi.org/10.1371/journal.pmed.1000316)).
+
+## How Baatein works: Forecast → Call → Reveal → Deepen
+
+1. **A ritual.** Each person gets a weekly slot ("Sundays at 10:30"). *Built.*
+2. **One good question.** Every week Baatein picks one question from a 40-question ladder. It's shown in your language, and in theirs so you know how to say it. Tap to hear it spoken. The translation is told who is talking to whom (a child to their mother), so it comes out the way you'd actually say it on a call, with the respectful form and the right grammar for her. *Built.*
+3. **Forecast.** Before calling, two taps: *How awkward will it be? How happy will Amma be that you called?* (1–10). *Built.*
+4. **Call.** One tap opens your phone's dialer. The call itself is a normal phone call between two people. Baatein is not on it. *Built.*
+5. **Check in.** Afterwards: how awkward was it really, how happy did she seem, and did you ask the question? Optionally, a 30-second voice note in any language ("Amma told me about cooking on a wood stove in Madurai"). Saaras transcribes it, and Sarvam 105B pulls out the story and suggests what to ask next time. *Built.*
+6. **Reveal.** Your guess next to reality: *"You guessed 7, it was 2. Easier than you expected."* Over time it adds up: *"Calls with Amma have felt easier than you feared 4 of 5 times."* *Built.*
+7. **Deepen.** Each conversation you have unlocks deeper questions. Two talks move you up a level. The stories pile up, and the next question builds on the last one. *Built (ladder and stories); the Family Book is planned.*
+
+## The end goal: you replace the AI
+
+Most "AI for families" products go one way: the AI does more, and you do less. One app on the Play Store literally says *"Too busy to call? Our AI calls your parents for you."*
+
+Baatein goes the other way. **The AI is training wheels. You are meant to outgrow it.**
+
+There's a reason to be careful here. A large randomised study by MIT and OpenAI found that heavier voluntary use of a chatbot went with *more* loneliness, not less ([Fang et al. 2025](https://arxiv.org/abs/2503.17473)). An AI that becomes the relationship is the wrong product. An AI that hands the relationship back to you is the right one.
+
+Teachers call this **scaffolding and fading**: give a lot of support at first, then take it away step by step as the learner can do it alone ([Wood, Bruner & Ross 1976](https://doi.org/10.1111/j.1469-7610.1976.tb00381.x)). That's the design:
+
+| Baatein's support | Early on | As you get better |
+| --- | --- | --- |
+| **What to ask** | Baatein picks one question a week from the ladder. | Follow-ups come from *your own* calls ("ask about the wood stove"), and then you write your own questions. |
+| **How to say it** | Full translation into her language, read aloud. | You've heard the same phrases often enough to say them yourself. Translation becomes a fallback, not a script. *(planned)* |
+| **The forecast** | You guess before every call, and see the gap. | Once your guesses stop being wrong, the forecast stops being asked. The belief is fixed, so there's nothing left to correct. *(planned)* |
+| **The reminder** | A weekly slot and a nudge. | The ritual is a habit; nudges back off. *(planned)* |
+| **Kahaani Call** (AI calls the parent) | Only to collect a story and **hand it back to you**: "Amma just talked about her first train journey. Call her." | Fewer AI calls as your own calls grow. It never pretends to be you. *(planned)* |
+
+How we'll measure it:
+- **The number that matters is human call minutes per week,** not time spent in the app and not AI minutes.
+- **A good month in Baatein is one where you opened it less, and called more.**
+
+## Why India, why now
+
+| Fact | Source |
+| --- | --- |
+| 35.4 million Indians live overseas, and many more have moved to a different city from their parents. | [MEA](https://www.mea.gov.in/population-of-overseas-indians) |
+| Among Indian adults over 60, 37% are lonely. | [Muhammad et al. 2026, LASI data](https://doi.org/10.1186/s12877-026-07316-x) |
+| Depression is 44.6% among older adults living alone, against 24.9% among those living with a spouse and children. | [J. Public Health Research 2026](https://doi.org/10.1177/22799036261500514) |
+| India is projected to have 230 million older people by 2036. | [IJMR 2026](https://doi.org/10.25259/ijmr_3300_2025) |
+
+The idea has been validated abroad: [Allo](https://allo.care) in the UK and [StoryWorth](https://welcome.storyworth.com/) both help families collect parents' stories. But none of them works in an Indian language. None of them tries to make *your* call easier, either. They either replace the call or turn it into a book. Baatein is built for Indian families, in the languages our parents actually speak.
+
+## Safety and consent
+
+- **The call is yours.** Baatein never joins or records your phone calls. The only recording is the voice note *you* choose to make afterwards.
+- **Voice notes stay private.** They're stored only to be transcribed, and never served back out of the server.
+- **For the planned Kahaani Call:**
+  - It says it's an AI in its first sentence.
+  - It never pretends to be the child.
+  - It asks for consent on the first call and stops whenever the parent says so.
+  - It only shares a story with the family once the parent has approved it.
+- **No medical advice,** and no voice cloning of people who have died.
+- **Data stays in India.** Sarvam's models run in India.
+
+## What works today
+
+- **Profiles and people:** your language, then Amma, Appa, Paati, Thatha and others, each with their own language and weekly call slot.
+- **The question ladder:** 40 questions across 4 levels. Each person moves at their own pace. Two conversations unlock the next level, and nobody gets the same question twice. Questions are matched to the relation: a grandparent never gets "What was I like as a baby?".
+- **Two languages at once,** with Listen buttons in both, in 11 languages.
+- **The call loop:** forecast → one-tap dial → check-in with a voice note → reveal, with the story and a follow-up.
+- **A gentle reminder to finish a check-in** you left half-way, and a history of what you've already talked about.
+
+## What's next
+
+| | |
+| --- | --- |
+| **Kahaani Call** (Sarvam Voice Agents) | A weekly AI call to the parent in their language, walking through their life story. It ends every call by handing a story back to you, with "call her now". |
+| **Appreciation echo** | With permission, the next Kahaani Call asks Amma how your call felt. Her answer ("romba santhosham") comes back to you, which closes the "she won't care" gap. |
+| **Family Book** | The stories from every call, in both languages, for the whole family. |
+| **Recipes and letters** (Document AI) | Photograph Amma's handwritten recipe or an old letter. Baatein reads it and keeps it in the Family Book. |
+| **Fading** | The rules in the table above: stop forecasting once you're calibrated, follow-ups from your own calls, nudges that back off. |
+| **Live link and demo video** | On the last day. |
 
 ## Sarvam AI in Baatein
 
 | Product | Used for | Status |
 | --- | --- | --- |
-| **Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question, and pulling the story and a follow-up out of the voice note | Live |
+| **Token Factory, Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question; pulling the story and a follow-up out of the voice note (structured JSON output) | Live |
+| **Saaras v4** (`saaras:v4`) | Transcribing the after-call voice note (codemix mode, language auto-detected) | Live |
+| **Bulbul v4** (`bulbul:v4-flash`) | Reading the question aloud, one voice per language | Live |
 | **Mayura** (`mayura:v1`) | Backup translator if Sarvam 105B is unavailable | Live |
-| **Bulbul v4** (`bulbul:v4-flash`) | Speaking the question aloud, one voice per language | Live |
-| **Saaras v4** (`saaras:v4`) | Turning the after-call voice note into text (codemix mode, language auto-detected) | Live |
-| **Samvaad** (Voice Agents) | The Kahaani Call | Planned |
+| **Voice Agents (Samvaad)** | The Kahaani Call | Planned |
+| **Document AI** | Recipes and letters into the Family Book | Planned |
 
 ## Languages
 
-Hindi (हिन्दी), Tamil (தமிழ்), Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം), Bengali (বাংলা), Marathi (मराठी), Gujarati (ગુજરાતી), Punjabi (ਪੰਜਾਬੀ), Odia (ଓଡ଼ିଆ) and English.
-
-You and each parent can pick a different one.
+Hindi (हिन्दी), Tamil (தமிழ்), Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം), Bengali (বাংলা), Marathi (मराठी), Gujarati (ગુજરાતી), Punjabi (ਪੰਜਾਬੀ), Odia (ଓଡ଼ିଆ) and English. You and each parent can pick a different one.
 
 ## How it's built
 
@@ -166,5 +258,5 @@ Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 | Day | What happened |
 | --- | --- |
 | 25 Dec | App and server set up, profiles and parents, the question ladder, translation with Sarvam 105B and Mayura, voice with Bulbul |
-| 25 Dec (evening) | Before/after the call, voice note with Saaras, story notes with Sarvam 105B |
-| 27–29 Dec | Kahaani Call, Family Book, live link, demo video |
+| 25 Dec (evening) | Forecast → call → check-in → reveal, voice notes with Saaras, story notes with Sarvam 105B |
+| 26–29 Dec | Kahaani Call, appreciation echo, Family Book, fading rules, live link, demo video |
