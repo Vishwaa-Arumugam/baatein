@@ -6,37 +6,83 @@ import type { Question, QuestionEntry } from "../../domain/models.js";
 /** Every TALKS_PER_LEVEL conversations unlock the next level. */
 export function ladderProgress(entries: readonly QuestionEntry[]): LadderProgress {
   const talkedCount = entries.filter((e) => e.status === "talked").length;
-  const unlockedLevel = Math.min(MAX_LEVEL, 1 + Math.floor(talkedCount / TALKS_PER_LEVEL));
-  const talksToNextLevel = unlockedLevel < MAX_LEVEL ? unlockedLevel * TALKS_PER_LEVEL - talkedCount : null;
+  const levelsEarned = Math.floor(talkedCount / TALKS_PER_LEVEL);
+  const unlockedLevel = Math.min(MAX_LEVEL, 1 + levelsEarned);
+
+  let talksToNextLevel: number | null = null;
+  if (unlockedLevel < MAX_LEVEL) {
+    talksToNextLevel = unlockedLevel * TALKS_PER_LEVEL - talkedCount;
+  }
+
   return { talkedCount, unlockedLevel, talksToNextLevel };
 }
 
-const suits = (q: Question, audience: Audience) => q.active && (q.audience === "any" || q.audience === audience);
-
 /**
  * Picks the parent's next question:
- * 1. one they haven't been asked, at their unlocked level;
- * 2. otherwise the nearest easier level, then the nearest harder one;
- * 3. if every question has been asked, the one skipped longest ago comes back;
- * 4. null once they've talked about everything.
+ * 1. one they haven't been asked, closest to their unlocked level (easier before harder);
+ * 2. if every question has been asked, the one skipped longest ago comes back;
+ * 3. null once they've talked about everything.
  */
 export function pickNextQuestion(
   bank: readonly Question[],
   entries: readonly QuestionEntry[],
   audience: Audience,
 ): Question | null {
+  const fresh = pickFreshQuestion(bank, entries, audience);
+  if (fresh) return fresh;
+  return pickOldestSkipped(entries, audience);
+}
+
+/** Sort helper: oldest resolved first. */
+export function oldestResolvedFirst(a: QuestionEntry, b: QuestionEntry): number {
+  return resolvedTime(a) - resolvedTime(b);
+}
+
+/** Sort helper: newest resolved first. */
+export function newestResolvedFirst(a: QuestionEntry, b: QuestionEntry): number {
+  return resolvedTime(b) - resolvedTime(a);
+}
+
+function pickFreshQuestion(bank: readonly Question[], entries: readonly QuestionEntry[], audience: Audience) {
   const { unlockedLevel } = ladderProgress(entries);
-  const asked = new Set(entries.map((e) => e.questionId));
-  const distance = (level: number) =>
-    level === unlockedLevel ? 0 : level < unlockedLevel ? unlockedLevel - level : MAX_LEVEL + level;
+  const askedIds = new Set(entries.map((e) => e.questionId));
 
-  const fresh = bank
-    .filter((q) => suits(q, audience) && !asked.has(q.id))
-    .sort((a, b) => distance(a.level) - distance(b.level) || a.sortOrder - b.sortOrder);
-  if (fresh[0]) return fresh[0];
+  const candidates = bank.filter((q) => suits(q, audience) && !askedIds.has(q.id));
+  candidates.sort((a, b) => compareForLevel(a, b, unlockedLevel));
 
-  const skipped = entries
-    .filter((e) => e.status === "skipped" && suits(e.question, audience))
-    .sort((a, b) => (a.resolvedAt?.getTime() ?? 0) - (b.resolvedAt?.getTime() ?? 0));
-  return skipped[0]?.question ?? null;
+  return candidates[0] ?? null;
+}
+
+function pickOldestSkipped(entries: readonly QuestionEntry[], audience: Audience) {
+  const skipped = entries.filter((e) => e.status === "skipped" && suits(e.question, audience));
+  skipped.sort(oldestResolvedFirst);
+
+  const oldest = skipped[0];
+  if (!oldest) return null;
+  return oldest.question;
+}
+
+function suits(question: Question, audience: Audience): boolean {
+  if (!question.active) return false;
+  if (question.audience === "any") return true;
+  return question.audience === audience;
+}
+
+/** Closest level first; within a level, the bank's own order. */
+function compareForLevel(a: Question, b: Question, unlockedLevel: number): number {
+  const byDistance = levelDistance(a.level, unlockedLevel) - levelDistance(b.level, unlockedLevel);
+  if (byDistance !== 0) return byDistance;
+  return a.sortOrder - b.sortOrder;
+}
+
+/** 0 for the unlocked level, small numbers for easier levels, big numbers for harder ones. */
+function levelDistance(level: number, unlockedLevel: number): number {
+  if (level === unlockedLevel) return 0;
+  if (level < unlockedLevel) return unlockedLevel - level;
+  return MAX_LEVEL + level;
+}
+
+function resolvedTime(entry: QuestionEntry): number {
+  if (!entry.resolvedAt) return 0;
+  return entry.resolvedAt.getTime();
 }

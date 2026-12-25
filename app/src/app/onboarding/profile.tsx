@@ -1,8 +1,9 @@
-import { createUserInput, fieldErrors, LANGUAGES, type LanguageCode } from "@baatein/contracts";
+import { createUserInput, fieldErrors, type LanguageCode } from "@baatein/contracts";
 import { useState } from "react";
 import { View } from "react-native";
 import { useCreateUser } from "../../features/profile/api";
-import { ApiError } from "../../shared/api/client";
+import { isValidationError } from "../../shared/api/client";
+import { languageOptions } from "../../shared/options";
 import { useSession } from "../../shared/session/SessionProvider";
 import { space } from "../../shared/theme";
 import { AppText } from "../../shared/ui/AppText";
@@ -12,8 +13,6 @@ import { ErrorNote } from "../../shared/ui/ErrorNote";
 import { Screen } from "../../shared/ui/Screen";
 import { TextField } from "../../shared/ui/TextField";
 
-const languageOptions = LANGUAGES.map((l) => ({ value: l.code, label: l.label }));
-
 export default function Profile() {
   const { signIn } = useSession();
   const createUser = useCreateUser();
@@ -21,18 +20,34 @@ export default function Profile() {
   const [language, setLanguage] = useState<LanguageCode | undefined>();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const submit = () => {
+  function submit() {
     const parsed = createUserInput.safeParse({ name, language });
-    if (!parsed.success) return setErrors(fieldErrors(parsed.error));
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error));
+      return;
+    }
     setErrors({});
     // Signing in flips the guard in _layout.tsx, which takes us to Home.
     createUser.mutate(parsed.data, {
       onSuccess: ({ token }) => signIn(token),
-      onError: (e) => e instanceof ApiError && setErrors(e.fields),
+      onError: (error) => {
+        if (isValidationError(error)) setErrors(error.fields);
+      },
     });
-  };
+  }
 
-  const networkError = createUser.error && !(createUser.error instanceof ApiError && createUser.error.status === 400);
+  function changeName(text: string) {
+    setName(text);
+    setErrors((current) => ({ ...current, name: "" }));
+  }
+
+  function changeLanguage(code: LanguageCode) {
+    setLanguage(code);
+    setErrors((current) => ({ ...current, language: "" }));
+  }
+
+  // Field problems show under each field; anything else (e.g. no network) shows here.
+  const showServerError = createUser.isError && !isValidationError(createUser.error);
 
   return (
     <Screen edges={["bottom"]} footer={<Button title="Continue" onPress={submit} loading={createUser.isPending} />}>
@@ -43,10 +58,7 @@ export default function Profile() {
       <TextField
         label="What should we call you?"
         value={name}
-        onChangeText={(t) => {
-          setName(t);
-          setErrors(({ name: _, ...rest }) => rest);
-        }}
+        onChangeText={changeName}
         placeholder="Your first name"
         autoCapitalize="words"
         autoFocus
@@ -56,13 +68,10 @@ export default function Profile() {
         label="Which language do you think in?"
         options={languageOptions}
         value={language}
-        onChange={(l) => {
-          setLanguage(l);
-          setErrors(({ language: _, ...rest }) => rest);
-        }}
+        onChange={changeLanguage}
         error={errors.language}
       />
-      {networkError ? <ErrorNote message={createUser.error.message} /> : null}
+      {showServerError ? <ErrorNote message={createUser.error.message} /> : null}
     </Screen>
   );
 }

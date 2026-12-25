@@ -1,41 +1,41 @@
-import { LEVELS } from "@baatein/contracts";
-import { useAudioPlayer } from "expo-audio";
+import type { LadderProgress, QuestionDto } from "@baatein/contracts";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { colors, fonts, space } from "../../../shared/theme";
 import { AppText } from "../../../shared/ui/AppText";
-import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { ErrorNote } from "../../../shared/ui/ErrorNote";
-import { languageLabel } from "../../../shared/format";
-import { useAnswerQuestion, useCurrentQuestion } from "../api";
+import { useCurrentQuestion } from "../api";
+import { useClipPlayer } from "../hooks/useClipPlayer";
+import { levelName, progressText } from "../progress";
+import { LevelDots } from "./LevelDots";
 import { ListenButton } from "./ListenButton";
+import { ParentLanguageVersion } from "./ParentLanguageVersion";
+import { QuestionActions } from "./QuestionActions";
 
-export function QuestionCard({ parentId, parentName }: { parentId: string; parentName: string }) {
+type Props = { parentId: string; parentName: string };
+
+/** "This week's question" on a parent's page. */
+export function QuestionCard({ parentId, parentName }: Props) {
   const current = useCurrentQuestion(parentId);
-  const answer = useAnswerQuestion(parentId);
-  // One player for the card, so starting one clip stops the other.
-  const player = useAudioPlayer();
 
-  if (current.isPending)
+  if (current.isPending) {
     return (
       <Card style={styles.card}>
         <ActivityIndicator color={colors.coral} />
       </Card>
     );
+  }
   if (current.isError) return <ErrorNote message={current.error.message} />;
-
   const { question, progress } = current.data;
-  if (!question)
-    return (
-      <Card style={styles.card}>
-        <AppText variant="heading">You've talked through every question 🎉</AppText>
-        <AppText style={{ color: colors.inkMuted }}>New questions are on the way.</AppText>
-      </Card>
-    );
+  if (!question) return <AllQuestionsDone />;
 
-  const levelName = LEVELS.find((l) => l.level === question.level)?.name ?? "";
-  const busy = answer.isPending ? answer.variables?.action : undefined;
-  const act = (action: "talked" | "skip") => answer.mutate({ entryId: question.entryId, action });
+  return <QuestionContent question={question} progress={progress} parentId={parentId} parentName={parentName} />;
+}
+
+type ContentProps = Props & { question: QuestionDto; progress: LadderProgress };
+
+function QuestionContent({ question, progress, parentId, parentName }: ContentProps) {
+  const player = useClipPlayer();
 
   return (
     <Card style={styles.card}>
@@ -44,7 +44,7 @@ export function QuestionCard({ parentId, parentName }: { parentId: string; paren
         <LevelDots level={question.level} />
       </View>
       <AppText variant="caption">
-        Level {question.level} · {levelName}
+        Level {question.level} · {levelName(question.level)}
       </AppText>
 
       <View style={{ gap: space.sm }}>
@@ -54,45 +54,30 @@ export function QuestionCard({ parentId, parentName }: { parentId: string; paren
       </View>
 
       {question.forParent ? (
-        <View style={styles.parentVersion}>
-          <AppText variant="caption">
-            In {parentName}'s language · {languageLabel(question.forParent.language)}
-            {question.forParent.translated ? "" : " (translation unavailable, showing English)"}
-          </AppText>
-          <AppText style={styles.parentText}>{question.forParent.text}</AppText>
-          <ListenButton
-            player={player}
-            parentId={parentId}
-            entryId={question.entryId}
-            target="parent"
-            label={`Hear it in ${languageLabel(question.forParent.language)}`}
-          />
-        </View>
+        <ParentLanguageVersion
+          text={question.forParent}
+          parentName={parentName}
+          parentId={parentId}
+          entryId={question.entryId}
+          player={player}
+        />
       ) : null}
 
-      {answer.isError ? <ErrorNote message={answer.error.message} /> : null}
-
-      <View style={{ gap: space.xs }}>
-        <Button title="We talked about it ✓" onPress={() => act("talked")} loading={busy === "talked"} disabled={!!busy} />
-        <Button title="Try another" kind="ghost" onPress={() => act("skip")} loading={busy === "skip"} disabled={!!busy} />
-      </View>
+      <QuestionActions parentId={parentId} entryId={question.entryId} />
 
       <AppText variant="caption" style={{ textAlign: "center" }}>
-        {progress.talksToNextLevel === null
-          ? "Every level is unlocked"
-          : `${progress.talksToNextLevel} more ${progress.talksToNextLevel === 1 ? "conversation" : "conversations"} to unlock Level ${progress.unlockedLevel + 1}`}
+        {progressText(progress)}
       </AppText>
     </Card>
   );
 }
 
-function LevelDots({ level }: { level: number }) {
+function AllQuestionsDone() {
   return (
-    <View style={styles.dots} accessibilityLabel={`Level ${level} of ${LEVELS.length}`}>
-      {LEVELS.map((l) => (
-        <View key={l.level} style={[styles.dot, l.level <= level && styles.dotOn]} />
-      ))}
-    </View>
+    <Card style={styles.card}>
+      <AppText variant="heading">You've talked through every question 🎉</AppText>
+      <AppText style={{ color: colors.inkMuted }}>New questions are on the way.</AppText>
+    </Card>
   );
 }
 
@@ -101,9 +86,4 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   eyebrow: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 1, color: colors.coralDeep },
   question: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 30 },
-  parentVersion: { gap: space.sm, backgroundColor: colors.tealSoft, borderRadius: 16, padding: space.md },
-  parentText: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 28 },
-  dots: { flexDirection: "row", gap: 6 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.line },
-  dotOn: { backgroundColor: colors.coral },
 });

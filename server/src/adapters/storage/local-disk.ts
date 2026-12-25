@@ -20,7 +20,7 @@ export class LocalDiskStorage implements BlobStorage {
   async get(key: string) {
     try {
       const data = await readFile(this.pathFor(key));
-      return { data, contentType: CONTENT_TYPES[key.split(".").pop() ?? ""] ?? "application/octet-stream" };
+      return { data, contentType: contentTypeFor(key) };
     } catch {
       return null;
     }
@@ -34,12 +34,20 @@ export class LocalDiskStorage implements BlobStorage {
   }
 }
 
+function contentTypeFor(key: string): string {
+  const extension = key.split(".").pop();
+  if (extension && CONTENT_TYPES[extension]) return CONTENT_TYPES[extension];
+  return "application/octet-stream";
+}
+
 export class MemoryStorage implements BlobStorage {
   private readonly files = new Map<string, { data: Uint8Array; contentType: string }>();
   async put(key: string, data: Uint8Array, contentType: string) {
     this.files.set(key, { data, contentType });
   }
   async get(key: string) {
-    return this.files.get(key) ?? null;
+    const file = this.files.get(key);
+    if (!file) return null;
+    return file;
   }
 }

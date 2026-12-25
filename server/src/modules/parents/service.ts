@@ -14,16 +14,23 @@ export class ParentsService {
   }
 
   async get(userId: string, id: string): Promise<Parent> {
-    return (await this.repo.findForUser(userId, id)) ?? throwNotFound();
+    const parent = await this.repo.findForUser(userId, id);
+    if (!parent) throwNotFound();
+    return parent;
   }
 
   async update(userId: string, id: string, patch: Partial<ParentFields>): Promise<Parent> {
-    if (Object.keys(patch).length === 0) return this.get(userId, id);
-    return (await this.repo.updateForUser(userId, id, patch)) ?? throwNotFound();
+    const nothingToChange = Object.keys(patch).length === 0;
+    if (nothingToChange) return this.get(userId, id);
+
+    const parent = await this.repo.updateForUser(userId, id, patch);
+    if (!parent) throwNotFound();
+    return parent;
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    if (!(await this.repo.deleteForUser(userId, id))) throwNotFound();
+    const deleted = await this.repo.deleteForUser(userId, id);
+    if (!deleted) throwNotFound();
   }
 }
 

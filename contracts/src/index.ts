@@ -107,8 +107,10 @@ export function fieldErrors(error: {
 }): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
-    const key = issue.path.map(String).join(".") || "_";
-    out[key] ??= issue.message;
+    let field = issue.path.map(String).join(".");
+    if (field === "") field = "_";
+    // Keep only the first problem for each field.
+    if (!(field in out)) out[field] = issue.message;
   }
   return out;
 }

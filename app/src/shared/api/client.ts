@@ -12,6 +12,17 @@ export class ApiError extends Error {
   }
 }
 
+/** True when the server rejected specific form fields (they're in `error.fields`). */
+export function isValidationError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 400;
+}
+
+/** A message that's safe to show the user for any error. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return "Something went wrong";
+}
+
 let authToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 
@@ -27,29 +38,38 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown };
 
-export async function api<T>(path: string, { method = "GET", body }: Options = {}): Promise<T> {
+/** Calls the Baatein API and returns the JSON reply, or throws an ApiError. */
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await send(path, options);
+  if (response.status === 204) return undefined as T;
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw toApiError(response.status, data);
+  return data as T;
+}
+
+async function send(path: string, { method = "GET", body }: Options): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-  let res: Response;
+  let jsonBody: string | undefined;
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    jsonBody = JSON.stringify(body);
+  }
+
   try {
-    res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    return await fetch(`${API_URL}${path}`, { method, headers, body: jsonBody });
   } catch {
-    throw new ApiError(0, "network", `Can't reach the server at ${API_URL}. Is it running, and are you on the same Wi-Fi?`);
+    const hint = "Is it running, and are you on the same Wi-Fi?";
+    throw new ApiError(0, "network", `Can't reach the server at ${API_URL}. ${hint}`);
   }
+}
 
-  if (res.status === 204) return undefined as T;
-  const data: unknown = await res.json().catch(() => null);
+function toApiError(status: number, data: unknown): ApiError {
+  if (status === 401 && authToken && onUnauthorized) onUnauthorized();
 
-  if (!res.ok) {
-    const err = (data as ApiErrorBody | null)?.error;
-    if (res.status === 401 && authToken) onUnauthorized?.();
-    throw new ApiError(res.status, err?.code ?? "unknown", err?.message ?? `Request failed (${res.status})`, err?.fields);
-  }
-  return data as T;
+  const error = (data as ApiErrorBody | null)?.error;
+  if (!error) return new ApiError(status, "unknown", `Request failed (${status})`);
+  return new ApiError(status, error.code, error.message, error.fields);
 }

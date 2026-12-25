@@ -1,29 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, View } from "react-native";
-import { formatTime } from "../format";
+import { addMinutes, formatTime } from "../time";
 import { colors, fonts, radius, space, touch } from "../theme";
 import { AppText } from "./AppText";
 
 const STEP_MINUTES = 30;
-const DAY_MINUTES = 24 * 60;
 
-function shift(hhmm: string, minutes: number): string {
-  const [h = 0, m = 0] = hhmm.split(":").map(Number);
-  const total = (((h * 60 + m + minutes) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
+type Props = { label: string; value: string; onChange: (value: string) => void };
 
-/** Picks a time in 15-minute steps. Works the same on iOS, Android and web. */
-export function TimeStepper({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+/** Picks a time in STEP_MINUTES steps. Works the same on iOS, Android and web. */
+export function TimeStepper({ label, value, onChange }: Props) {
+  const earlier = () => onChange(addMinutes(value, -STEP_MINUTES));
+  const later = () => onChange(addMinutes(value, STEP_MINUTES));
+
   return (
     <View style={styles.wrap}>
       <AppText variant="label">{label}</AppText>
       <View style={styles.row}>
-        <StepButton icon="remove" label="15 minutes earlier" onPress={() => onChange(shift(value, -STEP_MINUTES))} />
+        <StepButton icon="remove" label={`${STEP_MINUTES} minutes earlier`} onPress={earlier} />
         <AppText style={styles.time} accessibilityLiveRegion="polite">
           {formatTime(value)}
         </AppText>
-        <StepButton icon="add" label="15 minutes later" onPress={() => onChange(shift(value, STEP_MINUTES))} />
+        <StepButton icon="add" label={`${STEP_MINUTES} minutes later`} onPress={later} />
       </View>
     </View>
   );

@@ -19,7 +19,11 @@ export class UsersService {
   }
 
   async updateProfile(user: User, patch: Partial<ProfileFields>): Promise<User> {
-    if (Object.keys(patch).length === 0) return user;
-    return (await this.repo.update(user.id, patch)) ?? user;
+    const nothingToChange = Object.keys(patch).length === 0;
+    if (nothingToChange) return user;
+
+    const updated = await this.repo.update(user.id, patch);
+    if (!updated) return user;
+    return updated;
   }
 }

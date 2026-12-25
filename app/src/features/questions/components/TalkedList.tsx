@@ -1,33 +1,47 @@
+import type { QuestionDto } from "@baatein/contracts";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
+import { shortDate } from "../../../shared/format";
 import { colors, space } from "../../../shared/theme";
 import { AppText } from "../../../shared/ui/AppText";
 import { Card } from "../../../shared/ui/Card";
 import { useTalkedQuestions } from "../api";
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-
+/** Questions you've already talked about with this parent, newest first. */
 export function TalkedList({ parentId }: { parentId: string }) {
   const talked = useTalkedQuestions(parentId);
-  const list = talked.data ?? [];
 
   return (
     <View style={{ gap: space.sm }}>
       <AppText variant="heading">Talked about</AppText>
-      {talked.isSuccess && list.length === 0 ? (
-        <AppText variant="caption">Nothing yet. Your conversations will show up here.</AppText>
-      ) : null}
-      {list.length > 0 ? (
-        <Card style={{ gap: space.md }}>
-          {list.map((q) => (
-            <View key={q.entryId} style={styles.row}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.teal} />
-              <AppText style={{ flex: 1 }}>{q.forMe.text}</AppText>
-              {q.resolvedAt ? <AppText variant="caption">{shortDate(q.resolvedAt)}</AppText> : null}
-            </View>
-          ))}
-        </Card>
-      ) : null}
+      <TalkedListBody list={talked.data} />
+    </View>
+  );
+}
+
+function TalkedListBody({ list }: { list: QuestionDto[] | undefined }) {
+  // Still loading: show nothing rather than a flash of "Nothing yet".
+  if (!list) return null;
+
+  if (list.length === 0) {
+    return <AppText variant="caption">Nothing yet. Your conversations will show up here.</AppText>;
+  }
+
+  return (
+    <Card style={{ gap: space.md }}>
+      {list.map((question) => (
+        <TalkedRow key={question.entryId} question={question} />
+      ))}
+    </Card>
+  );
+}
+
+function TalkedRow({ question }: { question: QuestionDto }) {
+  return (
+    <View style={styles.row}>
+      <Ionicons name="checkmark-circle" size={20} color={colors.teal} />
+      <AppText style={{ flex: 1 }}>{question.forMe.text}</AppText>
+      {question.resolvedAt ? <AppText variant="caption">{shortDate(question.resolvedAt)}</AppText> : null}
     </View>
   );
 }

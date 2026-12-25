@@ -16,12 +16,10 @@ export function createApp(container: Container, options: { logRequests?: boolean
   app.use(cors());
 
   app.get("/health", async (c) => {
-    const db = await container.database.ping().then(
-      () => true,
-      () => false,
-    );
-    // voice: "sarvam" = real translation and speech, "fake" = test stand-ins, "off" = no API key.
-    return c.json({ ok: db, db, voice: container.voice }, db ? 200 : 503);
+    const db = await isDatabaseUp(container);
+    const body = { ok: db, db, voice: container.voice };
+    if (!db) return c.json(body, 503);
+    return c.json(body);
   });
 
   const auth = requireUser(container.users);
@@ -35,4 +33,13 @@ export function createApp(container: Container, options: { logRequests?: boolean
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
   return app;
+}
+
+async function isDatabaseUp(container: Container): Promise<boolean> {
+  try {
+    await container.database.ping();
+    return true;
+  } catch {
+    return false;
+  }
 }
