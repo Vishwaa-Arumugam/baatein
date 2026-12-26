@@ -30,3 +30,11 @@ export type CheckInJudgement = { keepStory: boolean; mood: Mood };
 export interface CheckInJudge {
   judge(input: { transcript: string; parentName: string }): Promise<CheckInJudgement>;
 }
+
+/** "document" for things being searched (questions), "query" for what we search with (a story). */
+export type EmbeddingKind = "document" | "query";
+
+/** Token Factory embeddings: turns text into meaning vectors so we can compare by meaning. */
+export interface Embedder {
+  embed(texts: readonly string[], kind: EmbeddingKind): Promise<number[][]>;
+}

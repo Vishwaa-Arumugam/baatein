@@ -24,6 +24,7 @@ export class PostgresQuestionsRepository implements QuestionsRepository {
       const rewordedIds = findRewordedIds(existing, rows);
       if (rewordedIds.length > 0) {
         await tx.delete(questionTranslations).where(inArray(questionTranslations.questionId, rewordedIds));
+        await tx.update(questions).set({ embedding: null }).where(inArray(questions.id, rewordedIds));
       }
 
       // Add new questions and update changed ones. "excluded" is Postgres's name for the row we tried to insert.
@@ -67,19 +68,25 @@ export class PostgresQuestionsRepository implements QuestionsRepository {
     return rows.map((row) => toEntry(row.parent_questions, row.questions));
   }
 
-  async assign(parentId: string, questionId: string): Promise<void> {
+  async assign(parentId: string, questionId: string, because: string | null = null): Promise<void> {
     try {
       await this.db
         .insert(parentQuestions)
-        .values({ parentId, questionId, status: "current" })
+        .values({ parentId, questionId, status: "current", because })
         // A previously skipped question can come back: reuse its row.
         .onConflictDoUpdate({
           target: [parentQuestions.parentId, parentQuestions.questionId],
-          set: { status: "current", assignedAt: new Date(), resolvedAt: null },
+          set: { status: "current", assignedAt: new Date(), resolvedAt: null, because },
         });
     } catch (e) {
       // Another request gave this parent a current question at the same moment; that one wins.
       if (!isUniqueViolation(e)) throw e;
+    }
+  }
+
+  async saveEmbeddings(vectors: Map<string, number[]>): Promise<void> {
+    for (const [id, embedding] of vectors) {
+      await this.db.update(questions).set({ embedding }).where(eq(questions.id, id));
     }
   }
 
@@ -133,6 +140,7 @@ function toQuestion(row: QuestionRow): Question {
     audience: row.audience,
     sortOrder: row.sortOrder,
     active: row.active,
+    embedding: row.embedding ?? null,
   };
 }
 

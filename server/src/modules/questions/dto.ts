@@ -11,6 +11,7 @@ export const toQuestionDto = (e: QuestionEntry, texts: QuestionTexts): QuestionD
   forMe: texts.forMe,
   forParent: texts.forParent,
   status: e.status,
+  because: e.because,
   assignedAt: e.assignedAt.toISOString(),
   resolvedAt: e.resolvedAt?.toISOString() ?? null,
 });

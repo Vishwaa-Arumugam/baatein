@@ -46,6 +46,9 @@ function QuestionContent({ question, progress, parentId, parentName }: ContentPr
       <AppText variant="caption">
         Level {question.level} · {levelName(question.level)}
       </AppText>
+      {question.because ? (
+        <AppText style={styles.because}>Picked because, last time: “{shorten(question.because)}”</AppText>
+      ) : null}
 
       <View style={{ gap: space.sm }}>
         <AppText variant="caption">Ask {parentName}:</AppText>
@@ -72,6 +75,13 @@ function QuestionContent({ question, progress, parentId, parentName }: ContentPr
   );
 }
 
+/** Keeps the "because" line to a glance. */
+function shorten(text: string): string {
+  const LIMIT = 90;
+  if (text.length <= LIMIT) return text;
+  return `${text.slice(0, LIMIT).trimEnd()}…`;
+}
+
 function AllQuestionsDone() {
   return (
     <Card style={styles.card}>
@@ -86,4 +96,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   eyebrow: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 1, color: colors.coralDeep },
   question: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 30 },
+  because: { color: colors.teal, fontSize: 14, lineHeight: 20 },
 });

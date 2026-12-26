@@ -11,6 +11,7 @@ import { CallsService } from "./modules/calls/service.js";
 import { ParentsService } from "./modules/parents/service.js";
 import { QuestionLocalizer } from "./modules/questions/localizer.js";
 import { QuestionsService } from "./modules/questions/service.js";
+import { QuestionThreader } from "./modules/questions/threading.js";
 import { StoriesService } from "./modules/stories/service.js";
 import { UsersService } from "./modules/users/service.js";
 
@@ -26,7 +27,9 @@ export function createContainer(env: Env) {
 
   const translations = new PostgresTranslationsRepository(database.db);
   const localizer = new QuestionLocalizer(translations, providers.translator, providers.speech, providers.storage);
-  const questions = new QuestionsService(new PostgresQuestionsRepository(database.db), parents, localizer);
+  const questionsRepo = new PostgresQuestionsRepository(database.db);
+  const threader = new QuestionThreader(providers.embedder, questionsRepo);
+  const questions = new QuestionsService(questionsRepo, parents, localizer, threader);
 
   const stories = new StoriesService(new PostgresStoriesRepository(database.db), parents);
 

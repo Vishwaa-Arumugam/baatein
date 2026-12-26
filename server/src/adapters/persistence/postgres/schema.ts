@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -71,6 +72,8 @@ export const questions = pgTable(
     sortOrder: smallint("sort_order").notNull().default(0),
     // Questions removed from the bank are switched off, not deleted, so history keeps working.
     active: boolean("active").notNull().default(true),
+    // Meaning vector from Token Factory embeddings (embeddinggemma-2), made once and reused.
+    embedding: jsonb("embedding").$type<number[]>(),
     ...timestamps,
   },
   (t) => [
@@ -112,6 +115,8 @@ export const parentQuestions = pgTable(
       .notNull()
       .references(() => questions.id, { onDelete: "cascade" }),
     status: text("status", { enum: ["current", "talked", "skipped"] }).notNull().default("current"),
+    // When this question was picked to follow on from something the parent said, what that was.
+    because: text("because"),
     assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   },

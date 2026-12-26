@@ -1,6 +1,7 @@
 import { ProviderUnavailableError } from "../../ports/language.js";
 import type {
   CheckInJudge,
+  Embedder,
   CheckInJudgement,
   SpeechToText,
   StoryExtractor,
@@ -62,5 +63,38 @@ export class FakeCheckInJudge implements CheckInJudge {
 export class UnavailableCheckInJudge implements CheckInJudge {
   async judge(): Promise<never> {
     throw new ProviderUnavailableError("Check-in judgement is off: SARVAM_API_KEY is not set");
+  }
+}
+
+/**
+ * A tiny word-overlap "embedding" for tests: texts that share words point the same way.
+ * Good enough to check that threading prefers related questions, and it's free.
+ */
+export class FakeEmbedder implements Embedder {
+  calls = 0;
+
+  async embed(texts: readonly string[]): Promise<number[][]> {
+    this.calls += 1;
+    return texts.map(wordVector);
+  }
+}
+
+const DIMENSIONS = 64;
+
+function wordVector(text: string): number[] {
+  const vector = new Array<number>(DIMENSIONS).fill(0);
+  const words = text.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  for (const word of words) {
+    let hash = 0;
+    for (const char of word) hash = (hash * 31 + char.charCodeAt(0)) % DIMENSIONS;
+    vector[hash] = (vector[hash] ?? 0) + 1;
+  }
+  const length = Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0)) || 1;
+  return vector.map((v) => v / length);
+}
+
+export class UnavailableEmbedder implements Embedder {
+  async embed(): Promise<never> {
+    throw new ProviderUnavailableError("Embeddings are off: SARVAM_API_KEY is not set");
   }
 }

@@ -38,7 +38,8 @@ export interface QuestionsRepository {
   /** Every question this parent has been given, whatever its status. */
   listEntries(parentId: string): Promise<QuestionEntry[]>;
   /** Makes this question the parent's current one (also brings back a previously skipped one). */
-  assign(parentId: string, questionId: string): Promise<void>;
+  assign(parentId: string, questionId: string, because?: string | null): Promise<void>;
+  saveEmbeddings(vectors: Map<string, number[]>): Promise<void>;
   /** Closes the entry only if it's still the current one; returns false otherwise. */
   resolve(parentId: string, entryId: string, status: "talked" | "skipped"): Promise<boolean>;
 }

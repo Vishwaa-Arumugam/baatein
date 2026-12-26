@@ -1,13 +1,15 @@
 import { SarvamAIClient } from "sarvamai";
 import type { Env } from "../config/env.js";
-import type { CheckInJudge, SpeechToText, StoryExtractor } from "../ports/conversation.js";
+import type { CheckInJudge, Embedder, SpeechToText, StoryExtractor } from "../ports/conversation.js";
 import type { BlobStorage, SpeechSynthesizer, Translator } from "../ports/language.js";
 import { FallbackTranslator } from "./composite/fallback-translator.js";
 import {
   FakeCheckInJudge,
+  FakeEmbedder,
   FakeSpeechToText,
   FakeStoryExtractor,
   UnavailableCheckInJudge,
+  UnavailableEmbedder,
   UnavailableSpeechToText,
   UnavailableStoryExtractor,
 } from "./fakes/conversation.js";
@@ -18,6 +20,7 @@ import { SarvamMayuraTranslator } from "./sarvam/mayura-translator.js";
 import { SarvamSpeechSynthesizer } from "./sarvam/speech.js";
 import { SarvamSpeechToText } from "./sarvam/speech-to-text.js";
 import { SarvamStoryExtractor } from "./sarvam/story-extractor.js";
+import { TokenFactoryEmbedder } from "./sarvam/token-factory-embedder.js";
 import { SarvamTranslator } from "./sarvam/translator.js";
 import { LocalDiskStorage, MemoryStorage } from "./storage/local-disk.js";
 
@@ -31,6 +34,7 @@ export type LanguageProviders = {
   speechToText: SpeechToText;
   storyExtractor: StoryExtractor;
   checkInJudge: CheckInJudge;
+  embedder: Embedder;
   storage: BlobStorage;
 };
 
@@ -44,6 +48,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       speechToText: new FakeSpeechToText(),
       storyExtractor: new FakeStoryExtractor(),
       checkInJudge: new FakeCheckInJudge(),
+      embedder: new FakeEmbedder(),
       storage: new MemoryStorage(),
     };
   }
@@ -58,6 +63,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       speechToText: new UnavailableSpeechToText(),
       storyExtractor: new UnavailableStoryExtractor(),
       checkInJudge: new UnavailableCheckInJudge(),
+      embedder: new UnavailableEmbedder(),
       storage,
     };
   }
@@ -71,6 +77,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     speechToText: new SarvamSpeechToText(client),
     storyExtractor: new SarvamStoryExtractor(client),
     checkInJudge: new SarvamCheckInJudge(client),
+    embedder: new TokenFactoryEmbedder(env.SARVAM_API_KEY),
     storage,
   };
 }

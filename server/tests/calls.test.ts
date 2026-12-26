@@ -233,4 +233,16 @@ describe("calls", () => {
     expect(book[0]).toMatchObject({ source: "check-in", language: "en-IN" });
     expect(book[0]!.text).toContain("first day at school");
   });
+
+  it("follows the parent's story into the next question", async () => {
+    const { token, parent, question } = await setUp();
+    const { call } = await startCall(token, parent.id, question.entryId);
+    await debrief(token, call.id, goodCall, voiceNote);
+
+    const next = await json<CurrentQuestionResponse>(
+      await request(token, "GET", `/api/v1/parents/${parent.id}/questions/current`),
+    );
+    expect(next.question?.entryId).not.toBe(question.entryId);
+    expect(next.question?.because).toContain("first day at school");
+  });
 });

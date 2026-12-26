@@ -36,6 +36,7 @@ export type Question = {
   audience: Audience;
   sortOrder: number;
   active: boolean;
+  embedding: number[] | null;
 };
 
 /** One question as it was given to one parent. */
@@ -44,6 +45,7 @@ export type QuestionEntry = {
   parentId: string;
   questionId: string;
   status: QuestionStatus;
+  because: string | null;
   assignedAt: Date;
   resolvedAt: Date | null;
   question: Question;

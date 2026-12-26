@@ -166,6 +166,8 @@ export type QuestionDto = {
   /** In the parent's language, so the user knows how to say it. Null when both speak the same language. */
   forParent: LocalizedText | null;
   status: QuestionStatus;
+  /** When picked to follow on from the last call: what the parent talked about. */
+  because: string | null;
   assignedAt: string;
   resolvedAt: string | null;
 };

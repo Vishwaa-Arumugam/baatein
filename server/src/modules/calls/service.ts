@@ -97,7 +97,10 @@ export class CallsService {
     const judgement = await this.judge(transcript, parent);
 
     if (fields.askedQuestion && call.questionEntryId) {
-      await this.questions.resolve(user, parent.id, call.questionEntryId, "talked");
+      // If they shared a story, the next question follows on from it (Token Factory embeddings).
+      let thread = null;
+      if (notes.story) thread = { text: notes.story };
+      await this.questions.resolve(user, parent.id, call.questionEntryId, "talked", thread);
     }
 
     const saved = await this.repo.saveDebrief(call.id, {

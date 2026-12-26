@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Audience, Question, QuestionEntry, QuestionStatus } from "../src/domain/models.js";
-import { ladderProgress, pickNextQuestion } from "../src/modules/questions/ladder.js";
+import { FakeEmbedder } from "../src/adapters/fakes/conversation.js";
+import { closestLevelCandidates, ladderProgress, pickNextQuestion } from "../src/modules/questions/ladder.js";
+import { QuestionThreader } from "../src/modules/questions/threading.js";
+import type { QuestionsRepository } from "../src/ports/repositories.js";
 
 const q = (id: string, level: number, audience: Audience = "any", sortOrder = 0): Question => ({
   id,
@@ -11,6 +14,7 @@ const q = (id: string, level: number, audience: Audience = "any", sortOrder = 0)
   audience,
   sortOrder,
   active: true,
+  embedding: null,
 });
 
 const entry = (question: Question, status: QuestionStatus, resolvedAt?: number): QuestionEntry => ({
@@ -18,6 +22,7 @@ const entry = (question: Question, status: QuestionStatus, resolvedAt?: number):
   parentId: "p",
   questionId: question.id,
   status,
+  because: null,
   assignedAt: new Date(0),
   resolvedAt: resolvedAt === undefined ? null : new Date(resolvedAt),
   question,
@@ -71,5 +76,24 @@ describe("pickNextQuestion", () => {
   it("returns null when everything has been talked about", () => {
     const history = bank.map((x) => entry(x, "talked"));
     expect(pickNextQuestion(bank, history, "parent")).toBeNull();
+  });
+});
+
+describe("threading", () => {
+  const garden = { ...q("garden", 1, "any", 0), textEn: "Is anything growing in the garden right now?" };
+  const school = { ...q("school", 1, "any", 1), textEn: "What was your school like? Who was your favourite teacher?" };
+  const harder = q("harder", 2);
+  const saved = new Map<string, number[]>();
+  const repo = { saveEmbeddings: async (v: Map<string, number[]>) => v.forEach((x, k) => saved.set(k, x)) } as unknown as QuestionsRepository;
+
+  it("only considers questions at the closest level", () => {
+    expect(closestLevelCandidates([garden, school, harder], [], "parent").map((x) => x.id)).toEqual(["garden", "school"]);
+  });
+
+  it("picks the question closest to what the parent talked about, and saves the question vectors", async () => {
+    const threader = new QuestionThreader(new FakeEmbedder(), repo);
+    const picked = await threader.closest([garden, school], { text: "She told me about her first teacher at school in Madurai" });
+    expect(picked?.id).toBe("school");
+    expect([...saved.keys()].sort()).toEqual(["garden", "school"]);
   });
 });

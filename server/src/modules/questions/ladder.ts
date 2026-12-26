@@ -44,13 +44,29 @@ export function newestResolvedFirst(a: QuestionEntry, b: QuestionEntry): number 
 }
 
 function pickFreshQuestion(bank: readonly Question[], entries: readonly QuestionEntry[], audience: Audience) {
+  const candidates = closestLevelCandidates(bank, entries, audience);
+  return candidates[0] ?? null;
+}
+
+/**
+ * Every unasked question at the closest available level, in bank order.
+ * The first one is what pickNextQuestion would choose; threading may choose another.
+ */
+export function closestLevelCandidates(
+  bank: readonly Question[],
+  entries: readonly QuestionEntry[],
+  audience: Audience,
+): Question[] {
   const { unlockedLevel } = ladderProgress(entries);
   const askedIds = new Set(entries.map((e) => e.questionId));
 
-  const candidates = bank.filter((q) => suits(q, audience) && !askedIds.has(q.id));
-  candidates.sort((a, b) => compareForLevel(a, b, unlockedLevel));
+  const fresh = bank.filter((q) => suits(q, audience) && !askedIds.has(q.id));
+  fresh.sort((a, b) => compareForLevel(a, b, unlockedLevel));
 
-  return candidates[0] ?? null;
+  const first = fresh[0];
+  if (!first) return [];
+  const bestDistance = levelDistance(first.level, unlockedLevel);
+  return fresh.filter((q) => levelDistance(q.level, unlockedLevel) === bestDistance);
 }
 
 function pickOldestSkipped(entries: readonly QuestionEntry[], audience: Audience) {

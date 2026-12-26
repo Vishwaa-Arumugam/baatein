@@ -5,8 +5,9 @@ import type { QuestionsRepository } from "../../ports/repositories.js";
 import type { ParentsService } from "../parents/service.js";
 import { QUESTION_BANK } from "./bank.js";
 import type { QuestionTexts } from "./dto.js";
-import { ladderProgress, newestResolvedFirst, pickNextQuestion } from "./ladder.js";
+import { closestLevelCandidates, ladderProgress, newestResolvedFirst, pickNextQuestion } from "./ladder.js";
 import type { QuestionLocalizer } from "./localizer.js";
+import type { QuestionThreader, StoryThread } from "./threading.js";
 
 export type LocalizedEntry = { entry: QuestionEntry; texts: QuestionTexts };
 export type CurrentQuestion = { question: LocalizedEntry | null; progress: LadderProgress };
@@ -22,6 +23,7 @@ export class QuestionsService {
     private readonly repo: QuestionsRepository,
     private readonly parents: ParentsService,
     private readonly localizer: QuestionLocalizer,
+    private readonly threader: QuestionThreader,
   ) {}
 
   syncBank(): Promise<void> {
@@ -35,12 +37,21 @@ export class QuestionsService {
     return this.localizedCurrent(user, parent);
   }
 
-  /** Marks the current question talked or skipped, then returns the next one. */
-  async resolve(user: User, parentId: string, entryId: string, status: "talked" | "skipped"): Promise<CurrentQuestion> {
+  /**
+   * Marks the current question talked or skipped, then returns the next one.
+   * With a `thread` (what the parent just shared), the next question follows on from it.
+   */
+  async resolve(
+    user: User,
+    parentId: string,
+    entryId: string,
+    status: "talked" | "skipped",
+    thread: StoryThread | null = null,
+  ): Promise<CurrentQuestion> {
     const parent = await this.parents.get(user.id, parentId);
     // If entryId isn't current any more (e.g. a double tap), nothing changes and we return the current one.
     await this.repo.resolve(parent.id, entryId, status);
-    return this.localizedCurrent(user, parent);
+    return this.localizedCurrent(user, parent, thread);
   }
 
   /** Questions already talked about, newest first. Uses saved translations only, so it never costs credits. */
@@ -82,8 +93,8 @@ export class QuestionsService {
     return { entryId: entry.id, textEn: entry.question.textEn, forMe };
   }
 
-  private async localizedCurrent(user: User, parent: Parent): Promise<CurrentQuestion> {
-    const { entry, progress } = await this.ensureCurrent(parent);
+  private async localizedCurrent(user: User, parent: Parent, thread: StoryThread | null = null): Promise<CurrentQuestion> {
+    const { entry, progress } = await this.ensureCurrent(parent, thread);
     if (!entry) return { question: null, progress };
 
     const texts = await this.texts(entry.question, user, parent, "translate");
@@ -110,11 +121,11 @@ export class QuestionsService {
   }
 
   /** Returns the parent's current question, giving them a new one if they don't have one. */
-  private async ensureCurrent(parent: Parent) {
+  private async ensureCurrent(parent: Parent, thread: StoryThread | null) {
     let entries = await this.repo.listEntries(parent.id);
 
     if (!findCurrent(entries)) {
-      const assigned = await this.assignNextQuestion(parent, entries);
+      const assigned = await this.assignNextQuestion(parent, entries, thread);
       if (assigned) entries = await this.repo.listEntries(parent.id);
     }
 
@@ -122,13 +133,40 @@ export class QuestionsService {
   }
 
   /** Returns false when there's nothing left to ask. */
-  private async assignNextQuestion(parent: Parent, entries: QuestionEntry[]): Promise<boolean> {
+  private async assignNextQuestion(parent: Parent, entries: QuestionEntry[], thread: StoryThread | null): Promise<boolean> {
     const bank = await this.repo.listActive();
-    const next = pickNextQuestion(bank, entries, audienceFor(parent.relation));
-    if (!next) return false;
+    const audience = audienceFor(parent.relation);
 
+    if (thread) {
+      const threaded = await this.pickThreaded(bank, entries, audience, thread);
+      if (threaded) {
+        await this.repo.assign(parent.id, threaded.id, thread.text);
+        return true;
+      }
+    }
+
+    const next = pickNextQuestion(bank, entries, audience);
+    if (!next) return false;
     await this.repo.assign(parent.id, next.id);
     return true;
+  }
+
+  /** The question that best follows on from what the parent said; null to use the normal order. */
+  private async pickThreaded(
+    bank: Question[],
+    entries: QuestionEntry[],
+    audience: ReturnType<typeof audienceFor>,
+    thread: StoryThread,
+  ): Promise<Question | null> {
+    const candidates = closestLevelCandidates(bank, entries, audience);
+    // With one option or none, there's nothing to choose between.
+    if (candidates.length < 2) return null;
+    try {
+      return await this.threader.closest(candidates, thread);
+    } catch (e) {
+      console.warn(`Picking the next question in the usual order: ${(e as Error).message}`);
+      return null;
+    }
   }
 }
 
