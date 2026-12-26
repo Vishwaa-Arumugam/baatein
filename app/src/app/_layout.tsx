@@ -67,6 +67,7 @@ function RootStack() {
         <Stack.Screen name="parent/[parentId]/index" options={{ title: "Details" }} />
         <Stack.Screen name="parent/[parentId]/edit" options={{ title: "Edit details" }} />
         <Stack.Screen name="parent/[parentId]/call" options={{ title: "Before you call" }} />
+        <Stack.Screen name="parent/[parentId]/book" options={{ title: "Family Book" }} />
         <Stack.Screen name="call/[callId]/debrief" options={{ title: "Check in" }} />
         <Stack.Screen name="call/[callId]/reveal" options={{ title: "How it went" }} />
       </Stack.Protected>

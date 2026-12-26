@@ -38,3 +38,16 @@ export type EmbeddingKind = "document" | "query";
 export interface Embedder {
   embed(texts: readonly string[], kind: EmbeddingKind): Promise<number[][]>;
 }
+
+export type DictatedStory = { title: string | null; story: string; transcript: string };
+export type DictateContext = { parentName: string; relation: string; writeIn: LanguageCode };
+
+/** Sarvam Dictate: a spoken memory becomes a finished, written story page. */
+export interface StoryDictator {
+  write(note: VoiceNote, context: DictateContext): Promise<DictatedStory>;
+}
+
+/** Sarvam Document AI (Document Translation): translates a whole HTML document, keeping its layout. */
+export interface BookTranslator {
+  translateHtml(html: string, from: LanguageCode, to: LanguageCode): Promise<string>;
+}

@@ -277,3 +277,19 @@ export type StoryDto = {
   language: LanguageCode;
   createdAt: string;
 };
+
+export type FamilyBookDto = {
+  id: string;
+  status: "translating" | "ready" | "failed";
+  storyCount: number;
+  /** Path on the API server, e.g. "/media/books/…html". */
+  original: { language: LanguageCode; url: string };
+  /** The book in the parent's language, made by Sarvam Document AI. Null if not needed or not ready. */
+  translated: { language: LanguageCode; url: string } | null;
+  /** The language being translated into while status is "translating". */
+  translatingTo: LanguageCode | null;
+  error: string | null;
+  createdAt: string;
+};
+
+export type FamilyBookResponse = { book: FamilyBookDto | null };

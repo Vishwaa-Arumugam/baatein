@@ -3,6 +3,8 @@ import type {
   Addressee,
   Call,
   CallDebrief,
+  FamilyBook,
+  NewFamilyBook,
   NewCall,
   NewStory,
   Parent,
@@ -68,4 +70,11 @@ export interface StoriesRepository {
   create(story: NewStory): Promise<Story>;
   /** Newest first. */
   listForParent(parentId: string): Promise<Story[]>;
+}
+
+export interface FamilyBooksRepository {
+  create(book: NewFamilyBook): Promise<FamilyBook>;
+  latestForParent(parentId: string): Promise<FamilyBook | null>;
+  markReady(id: string, translatedKey: string | null): Promise<void>;
+  markFailed(id: string, error: string): Promise<void>;
 }

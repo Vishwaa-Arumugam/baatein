@@ -1,24 +1,37 @@
 import { SarvamAIClient } from "sarvamai";
 import type { Env } from "../config/env.js";
-import type { CheckInJudge, Embedder, SpeechToText, StoryExtractor } from "../ports/conversation.js";
+import type {
+  BookTranslator,
+  CheckInJudge,
+  Embedder,
+  SpeechToText,
+  StoryDictator,
+  StoryExtractor,
+} from "../ports/conversation.js";
 import type { BlobStorage, SpeechSynthesizer, Translator } from "../ports/language.js";
 import { FallbackTranslator } from "./composite/fallback-translator.js";
 import {
+  FakeBookTranslator,
   FakeCheckInJudge,
   FakeEmbedder,
   FakeSpeechToText,
+  FakeStoryDictator,
   FakeStoryExtractor,
+  UnavailableBookTranslator,
   UnavailableCheckInJudge,
   UnavailableEmbedder,
   UnavailableSpeechToText,
+  UnavailableStoryDictator,
   UnavailableStoryExtractor,
 } from "./fakes/conversation.js";
 import { FakeSpeechSynthesizer, FakeTranslator } from "./fakes/language.js";
 import { UnavailableSpeechSynthesizer, UnavailableTranslator } from "./fakes/unavailable.js";
 import { SarvamCheckInJudge } from "./sarvam/check-in-judge.js";
+import { SarvamDocumentTranslator } from "./sarvam/document-translator.js";
 import { SarvamMayuraTranslator } from "./sarvam/mayura-translator.js";
 import { SarvamSpeechSynthesizer } from "./sarvam/speech.js";
 import { SarvamSpeechToText } from "./sarvam/speech-to-text.js";
+import { SarvamStoryDictator } from "./sarvam/story-dictator.js";
 import { SarvamStoryExtractor } from "./sarvam/story-extractor.js";
 import { TokenFactoryEmbedder } from "./sarvam/token-factory-embedder.js";
 import { SarvamTranslator } from "./sarvam/translator.js";
@@ -35,6 +48,8 @@ export type LanguageProviders = {
   storyExtractor: StoryExtractor;
   checkInJudge: CheckInJudge;
   embedder: Embedder;
+  storyDictator: StoryDictator;
+  bookTranslator: BookTranslator;
   storage: BlobStorage;
 };
 
@@ -49,6 +64,8 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       storyExtractor: new FakeStoryExtractor(),
       checkInJudge: new FakeCheckInJudge(),
       embedder: new FakeEmbedder(),
+      storyDictator: new FakeStoryDictator(),
+      bookTranslator: new FakeBookTranslator(),
       storage: new MemoryStorage(),
     };
   }
@@ -64,6 +81,8 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       storyExtractor: new UnavailableStoryExtractor(),
       checkInJudge: new UnavailableCheckInJudge(),
       embedder: new UnavailableEmbedder(),
+      storyDictator: new UnavailableStoryDictator(),
+      bookTranslator: new UnavailableBookTranslator(),
       storage,
     };
   }
@@ -78,6 +97,8 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     storyExtractor: new SarvamStoryExtractor(client),
     checkInJudge: new SarvamCheckInJudge(client),
     embedder: new TokenFactoryEmbedder(env.SARVAM_API_KEY),
+    storyDictator: new SarvamStoryDictator(client),
+    bookTranslator: new SarvamDocumentTranslator(client),
     storage,
   };
 }

@@ -104,3 +104,24 @@ export type Story = {
 };
 
 export type NewStory = Omit<Story, "id" | "createdAt">;
+
+export type FamilyBookStatus = "translating" | "ready" | "failed";
+
+export type FamilyBook = {
+  id: string;
+  parentId: string;
+  status: FamilyBookStatus;
+  storyCount: number;
+  originalLanguage: string;
+  originalKey: string;
+  translatedLanguage: string | null;
+  translatedKey: string | null;
+  error: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type NewFamilyBook = Pick<
+  FamilyBook,
+  "parentId" | "status" | "storyCount" | "originalLanguage" | "originalKey" | "translatedLanguage"
+>;

@@ -6,14 +6,17 @@ import { AppText } from "../../../shared/ui/AppText";
 import { Button } from "../../../shared/ui/Button";
 import type { useVoiceNote } from "../hooks/useVoiceNote";
 
-type Props = { note: ReturnType<typeof useVoiceNote>; prompt: string };
+type Props = { note: ReturnType<typeof useVoiceNote>; prompt: string; optional?: boolean };
 
 /** Record → stop → (re-record). The note itself is handled by useVoiceNote. */
-export function VoiceNoteRecorder({ note, prompt }: Props) {
+export function VoiceNoteRecorder({ note, prompt, optional = true }: Props) {
+  let hint = `Up to ${VOICE_NOTE_MAX_SECONDS} seconds · any language`;
+  if (optional) hint = `Optional · ${hint.toLowerCase()}`;
+
   return (
     <View style={styles.box}>
       <AppText variant="label">{prompt}</AppText>
-      <AppText variant="caption">Optional · up to {VOICE_NOTE_MAX_SECONDS} seconds · any language</AppText>
+      <AppText variant="caption">{hint}</AppText>
       <RecorderBody note={note} />
       {note.error ? <AppText style={styles.error}>{note.error}</AppText> : null}
     </View>

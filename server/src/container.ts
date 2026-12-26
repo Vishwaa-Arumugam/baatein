@@ -1,6 +1,7 @@
 import { createLanguageProviders } from "./adapters/language-providers.js";
 import { createDatabase } from "./adapters/persistence/postgres/client.js";
 import { PostgresCallsRepository } from "./adapters/persistence/postgres/calls-repository.js";
+import { PostgresFamilyBooksRepository } from "./adapters/persistence/postgres/family-books-repository.js";
 import { PostgresStoriesRepository } from "./adapters/persistence/postgres/stories-repository.js";
 import { PostgresParentsRepository } from "./adapters/persistence/postgres/parents-repository.js";
 import { PostgresQuestionsRepository } from "./adapters/persistence/postgres/questions-repository.js";
@@ -31,7 +32,14 @@ export function createContainer(env: Env) {
   const threader = new QuestionThreader(providers.embedder, questionsRepo);
   const questions = new QuestionsService(questionsRepo, parents, localizer, threader);
 
-  const stories = new StoriesService(new PostgresStoriesRepository(database.db), parents);
+  const stories = new StoriesService(
+    new PostgresStoriesRepository(database.db),
+    new PostgresFamilyBooksRepository(database.db),
+    parents,
+    providers.storage,
+    providers.storyDictator,
+    providers.bookTranslator,
+  );
 
   const callsRepo = new PostgresCallsRepository(database.db);
   const calls = new CallsService(

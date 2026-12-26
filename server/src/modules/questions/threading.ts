@@ -18,9 +18,9 @@ export class QuestionThreader {
   async closest(candidates: readonly Question[], thread: StoryThread): Promise<Question | null> {
     if (candidates.length === 0) return null;
 
-    const vectors = await this.questionVectors(candidates);
     const [storyVector] = await this.embedder.embed([thread.text], "query");
     if (!storyVector) return null;
+    const vectors = await this.questionVectors(candidates, storyVector.length);
 
     let best: Question | null = null;
     let bestScore = -Infinity;
@@ -36,12 +36,16 @@ export class QuestionThreader {
     return best;
   }
 
-  /** Saved vectors, embedding (and saving) any that are missing. */
-  private async questionVectors(questions: readonly Question[]): Promise<Map<string, number[]>> {
+  /**
+   * Saved vectors, embedding (and saving) any that are missing. A saved vector of a different
+   * length came from another model, so it's made again rather than compared.
+   */
+  private async questionVectors(questions: readonly Question[], length: number): Promise<Map<string, number[]>> {
     const vectors = new Map<string, number[]>();
     const missing: Question[] = [];
     for (const question of questions) {
-      if (question.embedding) vectors.set(question.id, question.embedding);
+      const usable = question.embedding !== null && question.embedding.length === length;
+      if (usable) vectors.set(question.id, question.embedding!);
       else missing.push(question);
     }
     if (missing.length === 0) return vectors;

@@ -1,9 +1,14 @@
 import { ProviderUnavailableError } from "../../ports/language.js";
+import type { LanguageCode } from "@baatein/contracts";
 import type {
+  BookTranslator,
   CheckInJudge,
+  DictateContext,
+  DictatedStory,
   Embedder,
   CheckInJudgement,
   SpeechToText,
+  StoryDictator,
   StoryExtractor,
   StoryInput,
   StoryNotes,
@@ -96,5 +101,40 @@ function wordVector(text: string): number[] {
 export class UnavailableEmbedder implements Embedder {
   async embed(): Promise<never> {
     throw new ProviderUnavailableError("Embeddings are off: SARVAM_API_KEY is not set");
+  }
+}
+
+export class FakeStoryDictator implements StoryDictator {
+  calls = 0;
+
+  async write(_note: VoiceNote, context: DictateContext): Promise<DictatedStory> {
+    this.calls += 1;
+    return {
+      title: `${context.parentName}'s first train journey`,
+      story: `${context.parentName} took her first train to Chennai when she was twelve.`,
+      transcript: "amma first train chennai twelve",
+    };
+  }
+}
+
+/** Marks the HTML instead of translating it, so tests can see it went through. */
+export class FakeBookTranslator implements BookTranslator {
+  calls = 0;
+
+  async translateHtml(html: string, _from: LanguageCode, to: LanguageCode): Promise<string> {
+    this.calls += 1;
+    return html.replace("<body>", `<body data-translated="${to}">`);
+  }
+}
+
+export class UnavailableStoryDictator implements StoryDictator {
+  async write(): Promise<never> {
+    throw new ProviderUnavailableError("Dictation is off: SARVAM_API_KEY is not set");
+  }
+}
+
+export class UnavailableBookTranslator implements BookTranslator {
+  async translateHtml(): Promise<never> {
+    throw new ProviderUnavailableError("Book translation is off: SARVAM_API_KEY is not set");
   }
 }

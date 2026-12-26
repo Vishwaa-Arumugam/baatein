@@ -195,6 +195,30 @@ export const stories = pgTable(
   ],
 );
 
+/** A made Family Book: the original (user's language) and, when needed, Document AI's translation. */
+export const familyBooks = pgTable(
+  "family_books",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => parents.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["translating", "ready", "failed"] }).notNull(),
+    storyCount: smallint("story_count").notNull(),
+    originalLanguage: text("original_language").notNull(),
+    originalKey: text("original_key").notNull(),
+    // Null when the parent reads the same language as the user (nothing to translate).
+    translatedLanguage: text("translated_language"),
+    translatedKey: text("translated_key"),
+    error: text("error"),
+    ...timestamps,
+  },
+  (t) => [
+    index("family_books_parent_id_idx").on(t.parentId),
+    check("family_books_status_check", sql`${t.status} IN ('translating', 'ready', 'failed')`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Parent = typeof parents.$inferSelect;

@@ -7,6 +7,7 @@ const CONTENT_TYPES: Record<string, string> = {
   wav: "audio/wav",
   m4a: "audio/mp4",
   webm: "audio/webm",
+  html: "text/html; charset=utf-8",
 };
 
 /** Saves files under one folder on this laptop. A hosted version would swap in S3 or similar. */
