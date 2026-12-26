@@ -29,6 +29,9 @@ export const users = pgTable("users", {
   language: text("language").notNull(),
   // Only a hash of the login token is stored, never the token itself.
   tokenHash: text("token_hash").notNull().unique(),
+  // The user's own cloned voice (Sarvam Content Studio / Instant Voice Cloning), only with their consent.
+  voiceId: text("voice_id"),
+  voiceConsentAt: timestamp("voice_consent_at", { withTimezone: true }),
   ...timestamps,
 });
 

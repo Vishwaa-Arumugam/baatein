@@ -74,6 +74,8 @@ export type UserDto = {
   id: string;
   name: string;
   language: LanguageCode;
+  /** The user saved their own voice, so the parent's version of each question plays in it. */
+  hasOwnVoice: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -293,3 +295,6 @@ export type FamilyBookDto = {
 };
 
 export type FamilyBookResponse = { book: FamilyBookDto | null };
+
+/** A sentence to read aloud when saving your own voice (any language works). */
+export const VOICE_SAMPLE_SECONDS = 15;

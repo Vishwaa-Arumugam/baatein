@@ -18,6 +18,13 @@ export interface SpeechSynthesizer {
   synthesize(input: SpeechInput): Promise<SpeechAudio>;
 }
 
+/** Sarvam Content Studio (Instant Voice Cloning): the user's own voice, with their consent. */
+export interface VoiceCloner {
+  createVoice(sample: { data: Uint8Array; fileName: string; contentType: string }, name: string, language: LanguageCode): Promise<string>;
+  speak(voiceId: string, input: SpeechInput): Promise<SpeechAudio>;
+  deleteVoice(voiceId: string): Promise<void>;
+}
+
 export interface BlobStorage {
   put(key: string, data: Uint8Array, contentType: string): Promise<void>;
   get(key: string): Promise<{ data: Uint8Array; contentType: string } | null>;

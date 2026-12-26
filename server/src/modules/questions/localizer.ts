@@ -1,7 +1,7 @@
 import type { Addressee, LanguageCode, LocalizedText } from "@baatein/contracts";
 import { createHash } from "node:crypto";
 import type { Question } from "../../domain/models.js";
-import type { BlobStorage, SpeechSynthesizer, Translator } from "../../ports/language.js";
+import type { BlobStorage, SpeechSynthesizer, Translator, VoiceCloner } from "../../ports/language.js";
 import type { TranslationKey, TranslationsRepository } from "../../ports/repositories.js";
 
 const ENGLISH: LanguageCode = "en-IN";
@@ -21,6 +21,7 @@ export class QuestionLocalizer {
     private readonly translator: Translator,
     private readonly speech: SpeechSynthesizer,
     private readonly storage: BlobStorage,
+    private readonly cloner: VoiceCloner,
   ) {}
 
   /** Translates if needed. If translation fails, falls back to English instead of breaking the screen. */
@@ -64,6 +65,25 @@ export class QuestionLocalizer {
     if (existing) return existing;
 
     return this.once(`audio:${keyId(key)}`, () => this.createAudio(question, shown, key));
+  }
+
+  /**
+   * The question in the user's own cloned voice (Content Studio). Kept only as a file: its name
+   * includes the voice and the text, so a saved clip is reused and a new voice gets new clips.
+   */
+  async ownVoiceAudioKey(question: Question, language: LanguageCode, addressee: Addressee, voiceId: string): Promise<string> {
+    const shown = await this.text(question, language, addressee);
+    const fileName = `${shown.language}-${addressee}-v${fingerprint(voiceId)}-${fingerprint(shown.text)}.mp3`;
+    const audioKey = `audio/questions/${question.id}/${fileName}`;
+
+    const existing = await this.storage.get(audioKey);
+    if (existing) return audioKey;
+
+    return this.once(`own:${audioKey}`, async () => {
+      const audio = await this.cloner.speak(voiceId, { text: shown.text, language: shown.language });
+      await this.storage.put(audioKey, audio.data, audio.contentType);
+      return audioKey;
+    });
   }
 
   private async translateAndSave(question: Question, key: TranslationKey, addressee: Addressee): Promise<string> {

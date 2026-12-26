@@ -1,3 +1,4 @@
+import { OwnVoiceCard } from "../../features/profile/components/OwnVoiceCard";
 import { ProfileSection } from "../../features/profile/components/ProfileSection";
 import { useMe } from "../../features/profile/api";
 import { ConnectionCard } from "../../features/settings/components/ConnectionCard";
@@ -17,6 +18,7 @@ export default function Settings() {
       {me.isError ? <ErrorNote message={me.error.message} /> : null}
       {/* key: a different account gets a fresh form. */}
       {me.data ? <ProfileSection key={me.data.id} me={me.data} /> : null}
+      <OwnVoiceCard />
       <ConnectionCard />
       <StartOverCard />
     </Screen>

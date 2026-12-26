@@ -4,6 +4,8 @@ export type User = {
   name: string;
   language: string;
   tokenHash: string;
+  voiceId: string | null;
+  voiceConsentAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };

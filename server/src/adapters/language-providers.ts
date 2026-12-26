@@ -8,7 +8,7 @@ import type {
   StoryDictator,
   StoryExtractor,
 } from "../ports/conversation.js";
-import type { BlobStorage, SpeechSynthesizer, Translator } from "../ports/language.js";
+import type { BlobStorage, SpeechSynthesizer, Translator, VoiceCloner } from "../ports/language.js";
 import { FallbackTranslator } from "./composite/fallback-translator.js";
 import {
   FakeBookTranslator,
@@ -24,8 +24,8 @@ import {
   UnavailableStoryDictator,
   UnavailableStoryExtractor,
 } from "./fakes/conversation.js";
-import { FakeSpeechSynthesizer, FakeTranslator } from "./fakes/language.js";
-import { UnavailableSpeechSynthesizer, UnavailableTranslator } from "./fakes/unavailable.js";
+import { FakeSpeechSynthesizer, FakeTranslator, FakeVoiceCloner } from "./fakes/language.js";
+import { UnavailableSpeechSynthesizer, UnavailableTranslator, UnavailableVoiceCloner } from "./fakes/unavailable.js";
 import { SarvamCheckInJudge } from "./sarvam/check-in-judge.js";
 import { SarvamDocumentTranslator } from "./sarvam/document-translator.js";
 import { SarvamMayuraTranslator } from "./sarvam/mayura-translator.js";
@@ -35,6 +35,7 @@ import { SarvamStoryDictator } from "./sarvam/story-dictator.js";
 import { SarvamStoryExtractor } from "./sarvam/story-extractor.js";
 import { TokenFactoryEmbedder } from "./sarvam/token-factory-embedder.js";
 import { SarvamTranslator } from "./sarvam/translator.js";
+import { SarvamVoiceCloner } from "./sarvam/voice-cloner.js";
 import { LocalDiskStorage, MemoryStorage } from "./storage/local-disk.js";
 
 /** "sarvam" = real translation and speech, "fake" = free test stand-ins, "off" = no API key. */
@@ -50,6 +51,7 @@ export type LanguageProviders = {
   embedder: Embedder;
   storyDictator: StoryDictator;
   bookTranslator: BookTranslator;
+  voiceCloner: VoiceCloner;
   storage: BlobStorage;
 };
 
@@ -66,6 +68,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       embedder: new FakeEmbedder(),
       storyDictator: new FakeStoryDictator(),
       bookTranslator: new FakeBookTranslator(),
+      voiceCloner: new FakeVoiceCloner(),
       storage: new MemoryStorage(),
     };
   }
@@ -83,6 +86,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       embedder: new UnavailableEmbedder(),
       storyDictator: new UnavailableStoryDictator(),
       bookTranslator: new UnavailableBookTranslator(),
+      voiceCloner: new UnavailableVoiceCloner(),
       storage,
     };
   }
@@ -99,6 +103,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     embedder: new TokenFactoryEmbedder(env.SARVAM_API_KEY),
     storyDictator: new SarvamStoryDictator(client),
     bookTranslator: new SarvamDocumentTranslator(client),
+    voiceCloner: new SarvamVoiceCloner(client),
     storage,
   };
 }

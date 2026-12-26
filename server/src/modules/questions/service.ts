@@ -77,10 +77,15 @@ export class QuestionsService {
     const entry = entries.find((e) => e.id === entryId);
     if (!entry) throw notFound("Question");
 
+    const addressee = addresseeFor(parent.relation);
+    if (target === "parent" && user.voiceId) {
+      // The parent's version, in the user's own voice: hear yourself say it, then say it.
+      return this.localizer.ownVoiceAudioKey(entry.question, parent.language as LanguageCode, addressee, user.voiceId);
+    }
+
     let language = user.language;
     if (target === "parent") language = parent.language;
-
-    return this.localizer.audioKey(entry.question, language as LanguageCode, addresseeFor(parent.relation));
+    return this.localizer.audioKey(entry.question, language as LanguageCode, addressee);
   }
 
   /** One of the parent's questions, in the user's language. Only reads saved translations (free). */

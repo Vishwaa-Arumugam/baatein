@@ -7,7 +7,7 @@ import type {
 } from "@baatein/contracts";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { FakeSpeechSynthesizer, FakeTranslator } from "../src/adapters/fakes/language.js";
+import type { FakeSpeechSynthesizer, FakeTranslator, FakeVoiceCloner } from "../src/adapters/fakes/language.js";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createContainer } from "../src/container.js";
@@ -16,6 +16,7 @@ const container = createContainer(loadEnv());
 const app = createApp(container);
 const translator = container.translator as FakeTranslator;
 const speech = container.speech as FakeSpeechSynthesizer;
+const cloner = container.voiceCloner as FakeVoiceCloner;
 
 const amma = {
   name: "Amma",
@@ -52,6 +53,8 @@ beforeEach(async () => {
   translator.calls = [];
   translator.failing = false;
   speech.calls = [];
+  cloner.spoken = [];
+  cloner.deleted = [];
 });
 
 afterAll(async () => {
@@ -258,5 +261,32 @@ describe("question language and voice", () => {
   it("only serves generated audio files", async () => {
     expect((await app.request("/media/audio/questions/nope.mp3")).status).toBe(404);
     expect((await app.request("/media/audio/%2e%2e/%2e%2e/.env")).status).toBe(404);
+  });
+
+  it("plays the parent's version in the user's own voice once they've saved it, and forgets it on request", async () => {
+    const { token, current, audio } = await setUp();
+    const entryId = (await current()).question!.entryId;
+
+    const sample = () => {
+      const form = new FormData();
+      form.append("voiceNote", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mp4" }), "me.m4a");
+      return form;
+    };
+    const noConsent = await app.request("/api/v1/me/voice", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: sample() });
+    expect(noConsent.status).toBe(400);
+
+    const withConsent = sample();
+    withConsent.append("consent", "true");
+    const saved = await app.request("/api/v1/me/voice", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: withConsent });
+    expect(await saved.json()).toMatchObject({ hasOwnVoice: true });
+
+    await audio(entryId, "parent");
+    await audio(entryId, "me");
+    expect(cloner.spoken.map((c) => c.language)).toEqual(["ta-IN"]);
+    expect(speech.calls.map((c) => c.language)).toEqual(["en-IN"]);
+
+    const removed = await app.request("/api/v1/me/voice", { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+    expect(await removed.json()).toMatchObject({ hasOwnVoice: false });
+    expect(cloner.deleted).toHaveLength(1);
   });
 });

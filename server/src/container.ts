@@ -23,11 +23,17 @@ export function createContainer(env: Env) {
   const database = createDatabase(env.DATABASE_URL);
   const providers = createLanguageProviders(env);
 
-  const users = new UsersService(new PostgresUsersRepository(database.db));
+  const users = new UsersService(new PostgresUsersRepository(database.db), providers.voiceCloner);
   const parents = new ParentsService(new PostgresParentsRepository(database.db));
 
   const translations = new PostgresTranslationsRepository(database.db);
-  const localizer = new QuestionLocalizer(translations, providers.translator, providers.speech, providers.storage);
+  const localizer = new QuestionLocalizer(
+    translations,
+    providers.translator,
+    providers.speech,
+    providers.storage,
+    providers.voiceCloner,
+  );
   const questionsRepo = new PostgresQuestionsRepository(database.db);
   const threader = new QuestionThreader(providers.embedder, questionsRepo);
   const questions = new QuestionsService(questionsRepo, parents, localizer, threader);

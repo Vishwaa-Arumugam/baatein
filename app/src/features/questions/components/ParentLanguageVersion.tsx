@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { languageLabel } from "../../../shared/format";
 import { colors, fonts, radius, space } from "../../../shared/theme";
 import { AppText } from "../../../shared/ui/AppText";
+import { useMe } from "../../profile/api";
 import type { ClipPlayer } from "../hooks/useClipPlayer";
 import { ListenButton } from "./ListenButton";
 
@@ -17,6 +18,10 @@ type Props = {
 /** The question in the parent's language, so you know how to say it to them. */
 export function ParentLanguageVersion({ text, parentName, parentId, entryId, player }: Props) {
   const language = languageLabel(text.language);
+  const me = useMe();
+
+  let listenLabel = `Hear it in ${language}`;
+  if (me.data?.hasOwnVoice) listenLabel = `Hear it in ${language}, in your voice`;
 
   let note = "";
   if (!text.translated) note = " (translation unavailable, showing English)";
@@ -33,7 +38,7 @@ export function ParentLanguageVersion({ text, parentName, parentId, entryId, pla
         parentId={parentId}
         entryId={entryId}
         target="parent"
-        label={`Hear it in ${language}`}
+        label={listenLabel}
       />
     </View>
   );

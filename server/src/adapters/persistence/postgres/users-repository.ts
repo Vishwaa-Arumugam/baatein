@@ -17,6 +17,13 @@ export class PostgresUsersRepository implements UsersRepository {
     return row ?? null;
   }
 
+  async setVoice(id: string, voiceId: string | null): Promise<User> {
+    let consentAt: Date | null = null;
+    if (voiceId) consentAt = new Date();
+    const [row] = await this.db.update(users).set({ voiceId, voiceConsentAt: consentAt }).where(eq(users.id, id)).returning();
+    return row!;
+  }
+
   async update(id: string, patch: Parameters<UsersRepository["update"]>[1]): Promise<User | null> {
     const [row] = await this.db.update(users).set(patch).where(eq(users.id, id)).returning();
     return row ?? null;

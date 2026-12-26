@@ -23,6 +23,7 @@ export interface UsersRepository {
   create(data: ProfileFields & { tokenHash: string }): Promise<User>;
   findByTokenHash(tokenHash: string): Promise<User | null>;
   update(id: string, patch: Partial<ProfileFields>): Promise<User | null>;
+  setVoice(id: string, voiceId: string | null): Promise<User>;
 }
 
 export interface ParentsRepository {

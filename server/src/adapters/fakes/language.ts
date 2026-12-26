@@ -5,6 +5,7 @@ import {
   type SpeechSynthesizer,
   type TranslateInput,
   type Translator,
+  type VoiceCloner,
 } from "../../ports/language.js";
 
 // Stand-ins used by tests (USE_FAKES=true) so they never spend Sarvam credits.
@@ -25,5 +26,25 @@ export class FakeSpeechSynthesizer implements SpeechSynthesizer {
   async synthesize(input: SpeechInput): Promise<SpeechAudio> {
     this.calls.push(input);
     return { data: new TextEncoder().encode(`fake audio: ${input.text}`), contentType: "audio/mpeg", extension: "mp3" };
+  }
+}
+
+export class FakeVoiceCloner implements VoiceCloner {
+  created = 0;
+  spoken: SpeechInput[] = [];
+  deleted: string[] = [];
+
+  async createVoice(): Promise<string> {
+    this.created += 1;
+    return `svc-fake-${this.created}`;
+  }
+
+  async speak(voiceId: string, input: SpeechInput): Promise<SpeechAudio> {
+    this.spoken.push(input);
+    return { data: new TextEncoder().encode(`${voiceId}: ${input.text}`), contentType: "audio/mpeg", extension: "mp3" };
+  }
+
+  async deleteVoice(voiceId: string): Promise<void> {
+    this.deleted.push(voiceId);
   }
 }
