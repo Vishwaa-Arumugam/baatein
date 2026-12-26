@@ -22,12 +22,12 @@ Built for the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hack
   <tr>
     <td><img src="docs/screenshots/08-reveal.png" width="200" alt="Guess versus what actually happened"></td>
     <td><img src="docs/screenshots/09-story.png" width="200" alt="The story Amma shared and a follow-up question"></td>
-    <td><img src="docs/screenshots/04-home.png" width="200" alt="Home with the people you call"></td>
+    <td><img src="docs/screenshots/10-family-book.png" width="200" alt="Amma's Family Book in English and Tamil"></td>
   </tr>
   <tr>
     <td align="center">4. See how wrong<br>the guess was</td>
     <td align="center">5. Keep the story,<br>get a follow-up</td>
-    <td align="center">Your people</td>
+    <td align="center">6. Her Family Book,<br>in your language and hers</td>
   </tr>
 </table>
 
@@ -80,7 +80,7 @@ Nagging ("You haven't called Amma in 9 days!") adds guilt and leaves the belief 
 | **Go deeper gradually.** Closeness grows when questions escalate step by step, not when you jump to the big ones. | The "36 questions" study ([Aron et al. 1997](https://doi.org/10.1177/0146167297234003)); StoryCorps' [Great Questions](https://storycorps.org/participate/great-questions/) | The question ladder: Everyday → Memory → Meaning → Legacy |
 | **Ask elders about their lives.** Life review and reminiscence reduce depression in older adults. | Meta-analysis of 128 studies, depression g≈0.57 ([Pinquart & Forstmeier 2012](https://doi.org/10.1080/13607863.2011.651434)) | Levels 2–4, and the planned Kahaani Call |
 | **Short, warm phone calls matter.** Briefly trained young volunteers calling older adults for 4 weeks reduced their loneliness, depression and anxiety. | RCT, n=240 ([Kahlon et al. 2021, *JAMA Psychiatry*](https://doi.org/10.1001/jamapsychiatry.2021.0113)) | The whole product. The call is the intervention. |
-| **Knowing family stories is good for the next generation.** | "Do You Know?" scores correlate with children's self-esteem and resilience (correlational) ([Duke et al. 2008](https://doi.org/10.1037/0033-3204.45.2.268)) | Stories kept from every call; the planned Family Book |
+| **Knowing family stories is good for the next generation.** | "Do You Know?" scores correlate with children's self-esteem and resilience (correlational) ([Duke et al. 2008](https://doi.org/10.1037/0033-3204.45.2.268)) | Stories kept from every call, and the Family Book |
 | **Tie it to a moment.** If-then plans ("after Sunday breakfast, I call Amma") make follow-through much more likely. | d≈0.65 ([Gollwitzer & Sheeran 2006](https://doi.org/10.1016/S0065-2601%2806%2938002-1)) | The weekly call slot for each person |
 
 And why it matters at all: across 148 studies, stronger social connection goes with a 50% higher chance of survival ([Holt-Lunstad et al. 2010](https://doi.org/10.1371/journal.pmed.1000316)).
@@ -93,7 +93,8 @@ And why it matters at all: across 148 studies, stronger social connection goes w
 4. **Call.** One tap opens your phone's dialer. The call itself is a normal phone call between two people. Baatein is not on it. *Built.*
 5. **Check in.** Afterwards: how awkward was it really, how happy did she seem, and did you ask the question? Optionally, a 30-second voice note in any language ("Amma told me about cooking on a wood stove in Madurai"). Saaras transcribes it, and Sarvam 105B pulls out the story and suggests what to ask next time. *Built.*
 6. **Reveal.** Your guess next to reality: *"You guessed 7, it was 2. Easier than you expected."* Over time it adds up: *"Calls with Amma have felt easier than you feared 4 of 5 times."* *Built.*
-7. **Deepen.** Each conversation you have unlocks deeper questions. Two talks move you up a level. The stories pile up, and the next question builds on the last one. *Built (ladder and stories); the Family Book is planned.*
+7. **Deepen.** Each conversation unlocks deeper questions: two talks move you up a level. The next question **follows on from what she just told you**: Token Factory embeddings pick, among the questions at your level, the one closest in meaning to her story. Sarvam Prism decides which stories are worth keeping, and they go into her **Family Book**. *Built.*
+8. **Keep.** In the Family Book you can also *tell* a story ("Amma told me about her first train journey"), and Sarvam Dictate writes it up as a page. One tap makes the whole book, and Sarvam Document AI translates it into her language, so she can read her own stories in Tamil and the grandchildren can read them in English. *Built.*
 
 ## The end goal: you replace the AI
 
@@ -107,10 +108,10 @@ Teachers call this **scaffolding and fading**: give a lot of support at first, t
 
 | Baatein's support | Early on | As you get better |
 | --- | --- | --- |
-| **What to ask** | Baatein picks one question a week from the ladder. | Follow-ups come from *your own* calls ("ask about the wood stove"), and then you write your own questions. |
-| **How to say it** | Full translation into her language, read aloud. | You've heard the same phrases often enough to say them yourself. Translation becomes a fallback, not a script. *(planned)* |
-| **The forecast** | You guess before every call, and see the gap. | Once your guesses stop being wrong, the forecast stops being asked. The belief is fixed, so there's nothing left to correct. *(planned)* |
-| **The reminder** | A weekly slot and a nudge. | The ritual is a habit; nudges back off. *(planned)* |
+| **What to ask** | Baatein picks one question a week from the ladder. | The next question follows on from *your own* last call, and the check-in suggests a follow-up in your words ("ask about the wood stove"). *(built)* Then you write your own questions. *(planned)* |
+| **How to say it** | Full translation into her language, read aloud. | You hear it **in your own voice** (Content Studio voice cloning, with your consent), so the next step is just saying it yourself. *(built)* Translation becomes a fallback, not a script. *(planned)* |
+| **The forecast** | You guess before every call, and see the gap. | Once your last 3 guesses were within a point of reality, Baatein stops asking: *"No need to guess any more."* The belief is fixed, so there's nothing left to correct. *(built)* |
+| **The reminder** | A weekly slot, plus an optional Sunday email from a Sarvam Cowork agent. | The ritual is a habit; you switch the agent off. *(built as a Cowork agent, see [docs/cowork](docs/cowork/sunday-ritual-agent.md))* |
 | **Kahaani Call** (AI calls the parent) | Only to collect a story and **hand it back to you**: "Amma just talked about her first train journey. Call her." | Fewer AI calls as your own calls grow. It never pretends to be you. *(planned)* |
 
 How we'll measure it:
@@ -147,6 +148,11 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 - **Two languages at once,** with Listen buttons in both, in 11 languages.
 - **The call loop:** forecast → one-tap dial → check-in with a voice note → reveal, with the story and a follow-up.
 - **A gentle reminder to finish a check-in** you left half-way, and a history of what you've already talked about.
+- **Fading:** after 3 accurate guesses in a row, the forecast step steps aside.
+- **Mood:** if Sarvam Prism hears that she seemed low, the reveal suggests a short call again in the next day or two. That's more human contact, never advice.
+- **Threaded questions:** "Picked because, last time: *she cooked with her mother on a wood stove*" → *"Which dish did your mother make that you still miss?"*
+- **Family Book:** kept stories and dictated stories, made into one book and translated into her language.
+- **Your own voice:** with consent, the question in her language plays in your cloned voice. Delete it any time.
 
 ## What's next
 
@@ -154,21 +160,25 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 | --- | --- |
 | **Kahaani Call** (Sarvam Voice Agents) | A weekly AI call to the parent in their language, walking through their life story. It ends every call by handing a story back to you, with "call her now". |
 | **Appreciation echo** | With permission, the next Kahaani Call asks Amma how your call felt. Her answer ("romba santhosham") comes back to you, which closes the "she won't care" gap. |
-| **Family Book** | The stories from every call, in both languages, for the whole family. |
-| **Recipes and letters** (Document AI) | Photograph Amma's handwritten recipe or an old letter. Baatein reads it and keeps it in the Family Book. |
-| **Fading** | The rules in the table above: stop forecasting once you're calibrated, follow-ups from your own calls, nudges that back off. |
+| **More fading** | Write your own questions once you've climbed the ladder; translation as a fallback rather than a script. |
 | **Live link and demo video** | On the last day. |
 
 ## Sarvam AI in Baatein
 
 | Product | Used for | Status |
 | --- | --- | --- |
-| **Token Factory, Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question; pulling the story and a follow-up out of the voice note (structured JSON output) | Live |
+| **Sarvam 105B** (`sarvam-105b`) | Context-aware translation of each question; pulling the story and a follow-up out of the voice note (structured JSON output) | Live |
+| **Token Factory** (`embeddinggemma-2`, `/v2/embeddings`) | Threaded questions: the next question is the one closest in meaning to what she just shared | Live |
+| **Sarvam Prism** (`sarvam-prism`, Decisions API) | After a check-in: is there a story worth keeping? How did she seem (warm / okay / low)? | Live |
+| **Dictate** | "Tell a story": a spoken memory becomes a titled Family Book page | Live |
+| **Document AI** (Document Translation) | Translates the whole Family Book into the parent's language, keeping the layout | Live |
+| **Content Studio** (Instant Voice Cloning) | The question in her language, in *your own* voice (only yours, only with consent) | Live |
+| **Cowork** | A Sunday ritual agent that emails you a reminder and an opener ([setup](docs/cowork/sunday-ritual-agent.md)) | Live (in the Sarvam workspace) |
 | **Saaras v4** (`saaras:v4`) | Transcribing the after-call voice note (codemix mode, language auto-detected) | Live |
 | **Bulbul v4** (`bulbul:v4-flash`) | Reading the question aloud, one voice per language | Live |
 | **Mayura** (`mayura:v1`) | Backup translator if Sarvam 105B is unavailable | Live |
 | **Voice Agents (Samvaad)** | The Kahaani Call | Planned |
-| **Document AI** | Recipes and letters into the Family Book | Planned |
+
 
 ## Languages
 
@@ -246,6 +256,11 @@ All routes are under `/api/v1` unless noted, and need `Authorization: Bearer <to
 | GET | `/calls/:id` | The call, and how this parent's calls have gone compared to your guesses |
 | POST | `/calls/:id/debrief` | Multipart: `actualAwkward`, `actualJoy`, `askedQuestion`, optional `voiceNote` file |
 | GET | `/parents/:id/calls/pending` | A recent call that still needs its check-in |
+| GET | `/parents/:id/calls/summary` | How calls have gone vs the guesses, and whether guessing can be skipped |
+| GET | `/parents/:id/stories` | The Family Book's stories |
+| POST | `/parents/:id/stories/dictate` | Multipart `voiceNote` → a new story page (Dictate) |
+| GET, POST | `/parents/:id/book` | The latest Family Book, or make a new one (translated by Document AI in the background) |
+| POST, DELETE | `/me/voice` | Save (multipart `voiceNote` + `consent=true`) or delete your own voice |
 
 Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 - **400:** bad input, with a message for each field.
@@ -259,4 +274,5 @@ Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 | --- | --- |
 | 25 Dec | App and server set up, profiles and parents, the question ladder, translation with Sarvam 105B and Mayura, voice with Bulbul |
 | 25 Dec (evening) | Forecast → call → check-in → reveal, voice notes with Saaras, story notes with Sarvam 105B |
-| 26–29 Dec | Kahaani Call, appreciation echo, Family Book, fading rules, live link, demo video |
+| 26 Dec | Fading (no more guessing once calibrated), Sarvam Prism, Token Factory threaded questions, Dictate + Document AI Family Book, Content Studio own voice, Cowork Sunday agent |
+| 27–29 Dec | Kahaani Call, appreciation echo, live link, demo video |
