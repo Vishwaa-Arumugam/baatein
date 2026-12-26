@@ -6,7 +6,7 @@ import { createContainer, type Container } from "./container.js";
 
 const env = loadEnv();
 const container = createContainer(env);
-const app = createApp(container, { logRequests: true });
+const app = createApp(container, { logRequests: true, webDir: env.WEB_DIR, rateLimit: true });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, async (info) => {
   printAddresses(info.port);

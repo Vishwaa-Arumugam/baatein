@@ -289,4 +289,18 @@ describe("question language and voice", () => {
     expect(await removed.json()).toMatchObject({ hasOwnVoice: false });
     expect(cloner.deleted).toHaveLength(1);
   });
+
+  it("limits how many profiles one visitor can create, when rate limiting is on", async () => {
+    const limited = createApp(container, { rateLimit: true });
+    const signUpOnce = () =>
+      limited.request("/api/v1/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.9" },
+        body: JSON.stringify({ name: "Ravi", language: "en-IN" }),
+      });
+    for (let i = 0; i < 10; i++) expect((await signUpOnce()).status).toBe(201);
+    const blocked = await signUpOnce();
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toMatchObject({ error: { code: "rate_limited" } });
+  });
 });

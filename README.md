@@ -8,6 +8,8 @@ It is not an AI that talks to your parents for you. It's the opposite. Baatein i
 
 Built for the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), track *Call Family More*.
 
+**Try it live in your browser:** https://rapidly-robbie-deposits-knew.trycloudflare.com. Works best in a phone-sized window. Calling opens your dialer only in the mobile app; on the web it goes straight to the check-in.
+
 <table>
   <tr>
     <td><img src="docs/screenshots/05-question.png" width="200" alt="This week's question in English and Tamil"></td>
@@ -221,6 +223,15 @@ npm run app       # scan the QR code with Expo Go, or press w for the web versio
 ```
 
 Your phone and laptop need to be on the same Wi-Fi. The app works out the server's address by itself; set `EXPO_PUBLIC_API_URL` to point it somewhere else.
+
+**Run it as one live website** (the web app and the API from one server, as on the live link):
+
+```bash
+npm run live                                   # builds the web app, then starts the server on :8787
+cloudflared tunnel --url http://localhost:8787 # optional: a public https:// address
+```
+
+On a public link, everything that spends Sarvam credits has a per-visitor hourly limit.
 
 **Checks:**
 

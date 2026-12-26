@@ -5,7 +5,7 @@ type ErrorCode = ApiErrorBody["error"]["code"];
 /** An error we expect and turn into a clean JSON response, e.g. 404 or 400. */
 export class AppError extends Error {
   constructor(
-    readonly status: 400 | 401 | 404 | 500 | 503,
+    readonly status: 400 | 401 | 404 | 429 | 500 | 503,
     readonly code: ErrorCode,
     message: string,
     readonly fields?: Record<string, string>,

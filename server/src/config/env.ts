@@ -11,6 +11,8 @@ const envSchema = z.object({
     .transform((v) => v === "true"),
   // Main translator; the other one is the backup. sarvam-105b understands who's talking to whom.
   TRANSLATOR: z.enum(["sarvam-105b", "mayura"]).default("sarvam-105b"),
+  // A built web app (from `npm run build:web`) to serve at "/". Skipped if the folder doesn't exist.
+  WEB_DIR: z.string().default("../app/dist"),
   // Where generated audio is saved.
   STORAGE_DIR: z.string().default("./storage"),
   SARVAM_API_KEY: z

@@ -96,7 +96,7 @@ export type CreateUserResponse = { user: UserDto; token: string };
 
 export type ApiErrorBody = {
   error: {
-    code: "validation_failed" | "unauthorized" | "not_found" | "unavailable" | "internal";
+    code: "validation_failed" | "unauthorized" | "not_found" | "rate_limited" | "unavailable" | "internal";
     message: string;
     /** Field name → first problem, only for validation_failed. */
     fields?: Record<string, string>;

@@ -10,7 +10,9 @@
     "server": "npm run dev -w server",
     "app": "npm start -w app",
     "test": "npm test -w server",
-    "typecheck": "npm run typecheck -w server -w app -w contracts"
+    "typecheck": "npm run typecheck -w server -w app -w contracts",
+    "build:web": "npm run build:web -w app",
+    "live": "npm run build:web && npm start -w server"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
