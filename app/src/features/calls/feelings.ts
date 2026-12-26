@@ -15,6 +15,7 @@ export function joyVerdict(guess: number, actual: number, parentName: string): s
 
 /** "Calls with Amma have gone easier than you feared 3 of 4 times." */
 export function insightText(insight: CallInsight, parentName: string): string | null {
-  if (insight.checkIns < 2) return null;
-  return `Calls with ${parentName} have felt easier than you feared ${insight.easierThanFeared} of ${insight.checkIns} times.`;
+  if (insight.calibrated) return `Your guesses about calls with ${parentName} are spot on now. You don't need Baatein for this part.`;
+  if (insight.guessed < 2) return null;
+  return `Calls with ${parentName} have felt easier than you feared ${insight.easierThanFeared} of ${insight.guessed} times.`;
 }

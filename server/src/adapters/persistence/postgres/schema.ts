@@ -135,9 +135,9 @@ export const callSessions = pgTable(
     questionEntryId: uuid("question_entry_id").references(() => parentQuestions.id, { onDelete: "set null" }),
     // "planned" until the after-call check-in is done, then "debriefed".
     status: text("status", { enum: ["planned", "debriefed"] }).notNull().default("planned"),
-    // Before the call, 1–10.
-    forecastAwkward: smallint("forecast_awkward").notNull(),
-    forecastJoy: smallint("forecast_joy").notNull(),
+    // Before the call, 1–10. Null once the user's guesses are accurate and Baatein stops asking.
+    forecastAwkward: smallint("forecast_awkward"),
+    forecastJoy: smallint("forecast_joy"),
     // After the call, 1–10.
     actualAwkward: smallint("actual_awkward"),
     actualJoy: smallint("actual_joy"),
@@ -154,7 +154,10 @@ export const callSessions = pgTable(
   (t) => [
     index("call_sessions_parent_id_idx").on(t.parentId),
     check("call_sessions_status_check", sql`${t.status} IN ('planned', 'debriefed')`),
-    check("call_sessions_forecast_check", sql`${t.forecastAwkward} BETWEEN 1 AND 10 AND ${t.forecastJoy} BETWEEN 1 AND 10`),
+    check(
+      "call_sessions_forecast_check",
+      sql`(${t.forecastAwkward} IS NULL OR ${t.forecastAwkward} BETWEEN 1 AND 10) AND (${t.forecastJoy} IS NULL OR ${t.forecastJoy} BETWEEN 1 AND 10)`,
+    ),
     check(
       "call_sessions_actual_check",
       sql`(${t.actualAwkward} IS NULL OR ${t.actualAwkward} BETWEEN 1 AND 10) AND (${t.actualJoy} IS NULL OR ${t.actualJoy} BETWEEN 1 AND 10)`,

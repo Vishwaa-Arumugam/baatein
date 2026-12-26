@@ -1,4 +1,4 @@
-import type { CallResponse, CreateUserResponse, CurrentQuestionResponse, ParentDto, PendingCallResponse, QuestionDto } from "@baatein/contracts";
+import type { CallResponse, CallSummaryResponse, CreateUserResponse, CurrentQuestionResponse, ParentDto, PendingCallResponse, QuestionDto } from "@baatein/contracts";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { FakeSpeechToText, FakeStoryExtractor } from "../src/adapters/fakes/conversation.js";
@@ -113,7 +113,7 @@ describe("calls", () => {
     expect(result.call.transcript).toContain("first day at school");
     expect(result.call.story).toContain("Amma shared");
     expect(result.call.followUp).not.toBeNull();
-    expect(result.insight).toEqual({ checkIns: 1, easierThanFeared: 1, happierThanExpected: 1 });
+    expect(result.insight).toEqual({ checkIns: 1, guessed: 1, easierThanFeared: 1, happierThanExpected: 1, calibrated: false });
 
     // The story extractor was told who it was about and what was asked.
     expect(storyExtractor.calls[0]).toMatchObject({ parentName: "Amma", question: question.textEn, replyLanguage: "en-IN" });
@@ -176,5 +176,40 @@ describe("calls", () => {
       forecastJoy: 5,
     });
     expect(startForSomeoneElse.status).toBe(404);
+  });
+
+  it("stops asking for a guess once the last 3 guesses were accurate", async () => {
+    const { token, parent } = await setUp();
+    const withoutGuess = { parentId: parent.id };
+
+    const tooEarly = await request(token, "POST", "/api/v1/calls", withoutGuess);
+    expect(tooEarly.status).toBe(400);
+
+    // Guess 7 awkward / 4 happy, and have it go 6 / 5: close enough, three times.
+    for (let i = 0; i < 3; i++) {
+      const { call } = await startCall(token, parent.id);
+      await debrief(token, call.id, { actualAwkward: "6", actualJoy: "5", askedQuestion: "false" });
+    }
+
+    const summary = await json<CallSummaryResponse>(
+      await request(token, "GET", `/api/v1/parents/${parent.id}/calls/summary`),
+    );
+    expect(summary.insight).toMatchObject({ checkIns: 3, guessed: 3, calibrated: true });
+
+    const skipped = await request(token, "POST", "/api/v1/calls", withoutGuess);
+    expect(skipped.status).toBe(201);
+    expect((await json<CallResponse>(skipped)).call.forecast).toBeNull();
+  });
+
+  it("isn't calibrated while guesses are still far off", async () => {
+    const { token, parent } = await setUp();
+    for (let i = 0; i < 3; i++) {
+      const { call } = await startCall(token, parent.id);
+      await debrief(token, call.id, goodCall);
+    }
+    const summary = await json<CallSummaryResponse>(
+      await request(token, "GET", `/api/v1/parents/${parent.id}/calls/summary`),
+    );
+    expect(summary.insight).toMatchObject({ calibrated: false, easierThanFeared: 3 });
   });
 });

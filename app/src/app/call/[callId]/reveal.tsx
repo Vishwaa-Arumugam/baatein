@@ -28,29 +28,49 @@ export default function Reveal() {
   if (!c.actual) return <ErrorScreen message="This call hasn't been checked in yet." />;
 
   const summary = insightText(insight, name);
+  const forecast = c.forecast;
   const done = <Button title="Done" onPress={() => goToParent(c.parentId)} />;
 
   return (
     <Screen edges={["bottom"]} footer={done}>
       <AppText variant="title">You guessed. Here's how it went.</AppText>
 
-      <CompareCard
-        title="How awkward it felt"
-        guess={c.forecast.awkward}
-        actual={c.actual.awkward}
-        verdict={awkwardVerdict(c.forecast.awkward, c.actual.awkward)}
-      />
-      <CompareCard
-        title={`How happy ${name} was`}
-        guess={c.forecast.joy}
-        actual={c.actual.joy}
-        verdict={joyVerdict(c.forecast.joy, c.actual.joy, name)}
-      />
+      {forecast ? (
+        <>
+          <CompareCard
+            title="How awkward it felt"
+            guess={forecast.awkward}
+            actual={c.actual.awkward}
+            verdict={awkwardVerdict(forecast.awkward, c.actual.awkward)}
+          />
+          <CompareCard
+            title={`How happy ${name} was`}
+            guess={forecast.joy}
+            actual={c.actual.joy}
+            verdict={joyVerdict(forecast.joy, c.actual.joy, name)}
+          />
+
+        </>
+      ) : (
+        <NoGuessCard awkward={c.actual.awkward} joy={c.actual.joy} name={name} />
+      )}
 
       {summary ? <AppText style={styles.summary}>{summary}</AppText> : null}
 
       <CallNotes call={c} name={name} />
     </Screen>
+  );
+}
+
+/** Once guesses are skipped (the user is calibrated), just show how it went. */
+function NoGuessCard({ awkward, joy, name }: { awkward: number; joy: number; name: string }) {
+  return (
+    <Card style={styles.notes}>
+      <AppText variant="label">No guess this time. You already know how these calls go.</AppText>
+      <AppText style={styles.story}>
+        Awkward: {awkward}/10 · How happy {name} was: {joy}/10
+      </AppText>
+    </Card>
   );
 }
 

@@ -201,11 +201,17 @@ const scale = z.coerce
   .min(SCALE_MIN, "Pick a number from 1 to 10")
   .max(SCALE_MAX, "Pick a number from 1 to 10");
 
+/** Accurate guesses this many calls in a row means the forecast has done its job. */
+export const CALIBRATED_AFTER = 3;
+/** "Accurate" = within this many points of how it really went. */
+export const CALIBRATION_MARGIN = 1;
+
+/** The forecast is optional only once the user is calibrated (the server checks that). */
 export const startCallInput = z.object({
   parentId: z.uuid(),
   questionEntryId: z.uuid().optional(),
-  forecastAwkward: scale,
-  forecastJoy: scale,
+  forecastAwkward: scale.optional(),
+  forecastJoy: scale.optional(),
 });
 export type StartCallInput = z.input<typeof startCallInput>;
 
@@ -225,7 +231,8 @@ export type CallDto = {
   status: "planned" | "debriefed";
   /** The question they planned to ask, in the user's language. */
   question: LocalizedText | null;
-  forecast: Feelings;
+  /** Null when the user skipped guessing because their guesses were already accurate. */
+  forecast: Feelings | null;
   actual: Feelings | null;
   askedQuestion: boolean | null;
   /** What Saaras heard in the voice note. */
@@ -241,9 +248,14 @@ export type CallDto = {
 /** How this parent's calls have gone compared to the guesses, across every check-in so far. */
 export type CallInsight = {
   checkIns: number;
+  /** Check-ins that had a guess to compare with. */
+  guessed: number;
   easierThanFeared: number;
   happierThanExpected: number;
+  /** The last few guesses were accurate, so Baatein stops asking for them. */
+  calibrated: boolean;
 };
 
 export type CallResponse = { call: CallDto; insight: CallInsight };
 export type PendingCallResponse = { call: CallDto | null };
+export type CallSummaryResponse = { insight: CallInsight };

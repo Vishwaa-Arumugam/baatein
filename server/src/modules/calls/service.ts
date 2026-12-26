@@ -1,5 +1,5 @@
 import type { CallInsight, DebriefFields, LanguageCode, LocalizedText } from "@baatein/contracts";
-import { notFound } from "../../core/errors.js";
+import { notFound, validationFailed } from "../../core/errors.js";
 import type { Call, Parent, User } from "../../domain/models.js";
 import type { SpeechToText, StoryExtractor, StoryNotes, VoiceNote } from "../../ports/conversation.js";
 import type { BlobStorage } from "../../ports/language.js";
@@ -14,8 +14,8 @@ const PENDING_WINDOW_HOURS = 24;
 export type StartCall = {
   parentId: string;
   questionEntryId?: string;
-  forecastAwkward: number;
-  forecastJoy: number;
+  forecastAwkward?: number;
+  forecastJoy?: number;
 };
 
 export type CallView = { call: Call; question: LocalizedText | null; insight: CallInsight };
@@ -33,6 +33,7 @@ export class CallsService {
   /** Saves the guess made before calling. */
   async start(user: User, input: StartCall): Promise<CallView> {
     const parent = await this.parents.get(user.id, input.parentId);
+    const forecast = await this.checkForecast(parent, input);
     const question = await this.findQuestion(user, parent, input.questionEntryId ?? null);
 
     let questionEntryId: string | null = null;
@@ -41,10 +42,16 @@ export class CallsService {
     const call = await this.repo.create({
       parentId: parent.id,
       questionEntryId,
-      forecastAwkward: input.forecastAwkward,
-      forecastJoy: input.forecastJoy,
+      forecastAwkward: forecast.awkward,
+      forecastJoy: forecast.joy,
     });
     return this.view(user, parent, call);
+  }
+
+  /** How calls with this parent have gone so far. The app uses `calibrated` to skip the forecast. */
+  async summary(user: User, parentId: string): Promise<CallInsight> {
+    const parent = await this.parents.get(user.id, parentId);
+    return callInsight(await this.repo.listDebriefed(parent.id));
   }
 
   async get(user: User, callId: string): Promise<CallView> {
@@ -102,6 +109,22 @@ export class CallsService {
     if (question) questionText = question.forMe;
 
     return { call, question: questionText, insight: callInsight(checkIns) };
+  }
+
+  /** A guess is required until the user is calibrated; after that it's optional. */
+  private async checkForecast(parent: Parent, input: StartCall) {
+    const awkward = input.forecastAwkward ?? null;
+    const joy = input.forecastJoy ?? null;
+    const hasGuess = awkward !== null && joy !== null;
+    if (hasGuess) return { awkward, joy };
+
+    const insight = callInsight(await this.repo.listDebriefed(parent.id));
+    if (insight.calibrated) return { awkward: null, joy: null };
+
+    const missing: Record<string, string> = {};
+    if (awkward === null) missing.forecastAwkward = "Pick a number";
+    if (joy === null) missing.forecastJoy = "Pick a number";
+    throw validationFailed(missing);
   }
 
   private async findCall(user: User, callId: string): Promise<Call> {

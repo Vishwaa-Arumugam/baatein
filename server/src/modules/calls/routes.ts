@@ -1,4 +1,11 @@
-import { debriefInput, fieldErrors, startCallInput, type DebriefFields, type PendingCallResponse } from "@baatein/contracts";
+import {
+  debriefInput,
+  fieldErrors,
+  startCallInput,
+  type CallSummaryResponse,
+  type DebriefFields,
+  type PendingCallResponse,
+} from "@baatein/contracts";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { validationFailed } from "../../core/errors.js";
@@ -44,6 +51,10 @@ export function parentCallsRoutes(calls: CallsService, auth: AuthMiddleware) {
       let body: PendingCallResponse = { call: null };
       if (view) body = { call: toCallDto(view) };
       return c.json(body);
+    })
+    .get("/:id/calls/summary", validateIdParam("Parent"), async (c) => {
+      const insight = await calls.summary(c.get("user"), c.req.valid("param").id);
+      return c.json({ insight } satisfies CallSummaryResponse);
     });
 }
 

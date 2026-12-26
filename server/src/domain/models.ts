@@ -66,8 +66,8 @@ export type Call = {
   parentId: string;
   questionEntryId: string | null;
   status: CallStatus;
-  forecastAwkward: number;
-  forecastJoy: number;
+  forecastAwkward: number | null;
+  forecastJoy: number | null;
   actualAwkward: number | null;
   actualJoy: number | null;
   askedQuestion: boolean | null;

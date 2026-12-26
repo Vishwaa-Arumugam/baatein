@@ -12,7 +12,7 @@ export function toCallDto({ call, question }: CallView): CallDto {
     parentId: call.parentId,
     status: call.status,
     question,
-    forecast: { awkward: call.forecastAwkward, joy: call.forecastJoy },
+    forecast: forecastFeelings(call),
     actual: actualFeelings(call),
     askedQuestion: call.askedQuestion,
     transcript: call.transcript,
@@ -21,6 +21,11 @@ export function toCallDto({ call, question }: CallView): CallDto {
     createdAt: call.createdAt.toISOString(),
     debriefedAt: toIso(call.debriefedAt),
   };
+}
+
+function forecastFeelings(call: Call): Feelings | null {
+  if (call.forecastAwkward === null || call.forecastJoy === null) return null;
+  return { awkward: call.forecastAwkward, joy: call.forecastJoy };
 }
 
 function actualFeelings(call: Call): Feelings | null {

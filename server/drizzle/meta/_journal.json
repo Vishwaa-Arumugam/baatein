@@ -29,6 +29,13 @@
       "when": 1798209458289,
       "tag": "0003_call_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798268911270,
+      "tag": "0004_optional_forecast",
+      "breakpoints": true
     }
   ]
 }

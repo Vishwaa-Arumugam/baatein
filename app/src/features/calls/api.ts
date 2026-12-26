@@ -1,4 +1,10 @@
-import type { CallResponse, DebriefFields, PendingCallResponse, StartCallInput } from "@baatein/contracts";
+import type {
+  CallResponse,
+  CallSummaryResponse,
+  DebriefFields,
+  PendingCallResponse,
+  StartCallInput,
+} from "@baatein/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../shared/api/client";
 import { buildDebriefForm } from "./upload";
@@ -14,6 +20,13 @@ export const usePendingCall = (parentId: string) =>
   useQuery({
     queryKey: pendingKey(parentId),
     queryFn: () => api<PendingCallResponse>(`/api/v1/parents/${parentId}/calls/pending`),
+  });
+
+/** How calls with this parent have gone so far, including whether guesses can be skipped. */
+export const useCallSummary = (parentId: string) =>
+  useQuery({
+    queryKey: ["parents", parentId, "call-summary"],
+    queryFn: () => api<CallSummaryResponse>(`/api/v1/parents/${parentId}/calls/summary`),
   });
 
 /** Saves the guess made before calling. */
