@@ -1,6 +1,7 @@
 import { createLanguageProviders } from "./adapters/language-providers.js";
 import { createDatabase } from "./adapters/persistence/postgres/client.js";
 import { PostgresCallsRepository } from "./adapters/persistence/postgres/calls-repository.js";
+import { PostgresStoriesRepository } from "./adapters/persistence/postgres/stories-repository.js";
 import { PostgresParentsRepository } from "./adapters/persistence/postgres/parents-repository.js";
 import { PostgresQuestionsRepository } from "./adapters/persistence/postgres/questions-repository.js";
 import { PostgresTranslationsRepository } from "./adapters/persistence/postgres/translations-repository.js";
@@ -10,6 +11,7 @@ import { CallsService } from "./modules/calls/service.js";
 import { ParentsService } from "./modules/parents/service.js";
 import { QuestionLocalizer } from "./modules/questions/localizer.js";
 import { QuestionsService } from "./modules/questions/service.js";
+import { StoriesService } from "./modules/stories/service.js";
 import { UsersService } from "./modules/users/service.js";
 
 // The one place that decides which real implementations are used (the "composition root").
@@ -26,6 +28,8 @@ export function createContainer(env: Env) {
   const localizer = new QuestionLocalizer(translations, providers.translator, providers.speech, providers.storage);
   const questions = new QuestionsService(new PostgresQuestionsRepository(database.db), parents, localizer);
 
+  const stories = new StoriesService(new PostgresStoriesRepository(database.db), parents);
+
   const callsRepo = new PostgresCallsRepository(database.db);
   const calls = new CallsService(
     callsRepo,
@@ -34,9 +38,11 @@ export function createContainer(env: Env) {
     providers.storage,
     providers.speechToText,
     providers.storyExtractor,
+    providers.checkInJudge,
+    stories,
   );
 
-  return { database, ...providers, users, parents, questions, calls };
+  return { database, ...providers, users, parents, questions, calls, stories };
 }
 
 export type Container = ReturnType<typeof createContainer>;

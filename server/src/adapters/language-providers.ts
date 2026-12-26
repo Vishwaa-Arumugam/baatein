@@ -1,16 +1,19 @@
 import { SarvamAIClient } from "sarvamai";
 import type { Env } from "../config/env.js";
-import type { SpeechToText, StoryExtractor } from "../ports/conversation.js";
+import type { CheckInJudge, SpeechToText, StoryExtractor } from "../ports/conversation.js";
 import type { BlobStorage, SpeechSynthesizer, Translator } from "../ports/language.js";
 import { FallbackTranslator } from "./composite/fallback-translator.js";
 import {
+  FakeCheckInJudge,
   FakeSpeechToText,
   FakeStoryExtractor,
+  UnavailableCheckInJudge,
   UnavailableSpeechToText,
   UnavailableStoryExtractor,
 } from "./fakes/conversation.js";
 import { FakeSpeechSynthesizer, FakeTranslator } from "./fakes/language.js";
 import { UnavailableSpeechSynthesizer, UnavailableTranslator } from "./fakes/unavailable.js";
+import { SarvamCheckInJudge } from "./sarvam/check-in-judge.js";
 import { SarvamMayuraTranslator } from "./sarvam/mayura-translator.js";
 import { SarvamSpeechSynthesizer } from "./sarvam/speech.js";
 import { SarvamSpeechToText } from "./sarvam/speech-to-text.js";
@@ -27,6 +30,7 @@ export type LanguageProviders = {
   speech: SpeechSynthesizer;
   speechToText: SpeechToText;
   storyExtractor: StoryExtractor;
+  checkInJudge: CheckInJudge;
   storage: BlobStorage;
 };
 
@@ -39,6 +43,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       speech: new FakeSpeechSynthesizer(),
       speechToText: new FakeSpeechToText(),
       storyExtractor: new FakeStoryExtractor(),
+      checkInJudge: new FakeCheckInJudge(),
       storage: new MemoryStorage(),
     };
   }
@@ -52,6 +57,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       speech: new UnavailableSpeechSynthesizer(),
       speechToText: new UnavailableSpeechToText(),
       storyExtractor: new UnavailableStoryExtractor(),
+      checkInJudge: new UnavailableCheckInJudge(),
       storage,
     };
   }
@@ -64,6 +70,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     speech: new SarvamSpeechSynthesizer(client),
     speechToText: new SarvamSpeechToText(client),
     storyExtractor: new SarvamStoryExtractor(client),
+    checkInJudge: new SarvamCheckInJudge(client),
     storage,
   };
 }

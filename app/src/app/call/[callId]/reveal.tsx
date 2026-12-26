@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useCall } from "../../../features/calls/api";
 import { CompareCard } from "../../../features/calls/components/CompareCard";
+import { MoodNudge } from "../../../features/calls/components/MoodNudge";
 import { awkwardVerdict, insightText, joyVerdict } from "../../../features/calls/feelings";
 import { useParent } from "../../../features/parents/api";
 import { colors, fonts, space } from "../../../shared/theme";
@@ -57,6 +58,8 @@ export default function Reveal() {
 
       {summary ? <AppText style={styles.summary}>{summary}</AppText> : null}
 
+      <MoodNudge mood={c.mood} name={name} parentId={c.parentId} />
+
       <CallNotes call={c} name={name} />
     </Screen>
   );
@@ -83,6 +86,7 @@ function CallNotes({ call, name }: { call: CallDto; name: string }) {
         <View style={styles.section}>
           <AppText variant="label">What {name} shared</AppText>
           <AppText style={styles.story}>{call.story}</AppText>
+          {call.keptInFamilyBook ? <AppText style={styles.kept}>Saved to {name}'s Family Book</AppText> : null}
         </View>
       ) : null}
       {call.followUp ? (
@@ -111,5 +115,6 @@ const styles = StyleSheet.create({
   notes: { gap: space.lg },
   section: { gap: space.xs },
   story: { fontSize: 17, lineHeight: 26 },
+  kept: { color: colors.teal, fontFamily: fonts.semibold, fontSize: 14 },
   followUp: { fontFamily: fonts.bold, color: colors.coralDeep, fontSize: 17, lineHeight: 26 },
 });

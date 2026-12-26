@@ -36,6 +36,13 @@
       "when": 1798268911270,
       "tag": "0004_optional_forecast",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798269077700,
+      "tag": "0005_prism_and_stories",
+      "breakpoints": true
     }
   ]
 }

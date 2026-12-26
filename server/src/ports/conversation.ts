@@ -22,3 +22,11 @@ export type StoryNotes = { story: string | null; followUp: string | null };
 export interface StoryExtractor {
   extract(input: StoryInput): Promise<StoryNotes>;
 }
+
+export type Mood = "warm" | "okay" | "low";
+export type CheckInJudgement = { keepStory: boolean; mood: Mood };
+
+/** Sarvam Prism: small yes/no and multiple-choice decisions about a voice note. */
+export interface CheckInJudge {
+  judge(input: { transcript: string; parentName: string }): Promise<CheckInJudgement>;
+}

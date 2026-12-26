@@ -224,6 +224,7 @@ export const debriefInput = z.object({
 export type DebriefFields = { actualAwkward: number; actualJoy: number; askedQuestion: boolean };
 
 export type Feelings = { awkward: number; joy: number };
+export type Mood = "warm" | "okay" | "low";
 
 export type CallDto = {
   id: string;
@@ -241,6 +242,10 @@ export type CallDto = {
   story: string | null;
   /** Something to ask about next time. */
   followUp: string | null;
+  /** How the parent seemed, as judged by Sarvam Prism from the voice note. */
+  mood: Mood | null;
+  /** Sarvam Prism found a story worth keeping, and it was added to the Family Book. */
+  keptInFamilyBook: boolean;
   createdAt: string;
   debriefedAt: string | null;
 };
@@ -259,3 +264,14 @@ export type CallInsight = {
 export type CallResponse = { call: CallDto; insight: CallInsight };
 export type PendingCallResponse = { call: CallDto | null };
 export type CallSummaryResponse = { insight: CallInsight };
+
+// ---------- Family Book ----------
+
+export type StoryDto = {
+  id: string;
+  source: "check-in" | "dictated";
+  title: string | null;
+  text: string;
+  language: LanguageCode;
+  createdAt: string;
+};

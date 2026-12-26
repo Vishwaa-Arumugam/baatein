@@ -8,6 +8,7 @@ import { callsRoutes, parentCallsRoutes } from "./modules/calls/routes.js";
 import { mediaRoutes } from "./modules/media/routes.js";
 import { parentsRoutes } from "./modules/parents/routes.js";
 import { questionsRoutes } from "./modules/questions/routes.js";
+import { storiesRoutes } from "./modules/stories/routes.js";
 import { usersRoutes } from "./modules/users/routes.js";
 
 export function createApp(container: Container, options: { logRequests?: boolean } = {}) {
@@ -29,6 +30,7 @@ export function createApp(container: Container, options: { logRequests?: boolean
     .route("/parents", parentsRoutes(container.parents, auth))
     .route("/parents", questionsRoutes(container.questions, auth))
     .route("/parents", parentCallsRoutes(container.calls, auth))
+    .route("/parents", storiesRoutes(container.stories, auth))
     .route("/calls", callsRoutes(container.calls, auth));
   app.route("/api/v1", api);
   app.route("/media", mediaRoutes(container.storage));

@@ -1,5 +1,14 @@
 import { ProviderUnavailableError } from "../../ports/language.js";
-import type { SpeechToText, StoryExtractor, StoryInput, StoryNotes, Transcript, VoiceNote } from "../../ports/conversation.js";
+import type {
+  CheckInJudge,
+  CheckInJudgement,
+  SpeechToText,
+  StoryExtractor,
+  StoryInput,
+  StoryNotes,
+  Transcript,
+  VoiceNote,
+} from "../../ports/conversation.js";
 
 // Stand-ins used by tests (USE_FAKES=true) so they never spend Sarvam credits.
 
@@ -36,5 +45,22 @@ export class UnavailableSpeechToText implements SpeechToText {
 export class UnavailableStoryExtractor implements StoryExtractor {
   async extract(): Promise<never> {
     throw new ProviderUnavailableError("Story notes are off: SARVAM_API_KEY is not set");
+  }
+}
+
+export class FakeCheckInJudge implements CheckInJudge {
+  calls: string[] = [];
+  /** Tests change this to try other outcomes. */
+  next: CheckInJudgement = { keepStory: true, mood: "warm" };
+
+  async judge({ transcript }: { transcript: string }): Promise<CheckInJudgement> {
+    this.calls.push(transcript);
+    return this.next;
+  }
+}
+
+export class UnavailableCheckInJudge implements CheckInJudge {
+  async judge(): Promise<never> {
+    throw new ProviderUnavailableError("Check-in judgement is off: SARVAM_API_KEY is not set");
   }
 }

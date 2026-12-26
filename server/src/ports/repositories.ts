@@ -4,12 +4,14 @@ import type {
   Call,
   CallDebrief,
   NewCall,
+  NewStory,
   Parent,
   ParentFields,
   ProfileFields,
   Question,
   QuestionEntry,
   QuestionTranslation,
+  Story,
   User,
 } from "../domain/models.js";
 
@@ -59,4 +61,10 @@ export interface CallsRepository {
   listDebriefed(parentId: string): Promise<Call[]>;
   /** The most recent call that still needs its check-in, if it was started after `since`. */
   findPlannedSince(parentId: string, since: Date): Promise<Call | null>;
+}
+
+export interface StoriesRepository {
+  create(story: NewStory): Promise<Story>;
+  /** Newest first. */
+  listForParent(parentId: string): Promise<Story[]>;
 }

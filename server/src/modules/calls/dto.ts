@@ -18,6 +18,8 @@ export function toCallDto({ call, question }: CallView): CallDto {
     transcript: call.transcript,
     story: call.story,
     followUp: call.followUp,
+    mood: call.mood,
+    keptInFamilyBook: call.keepStory === true && call.story !== null,
     createdAt: call.createdAt.toISOString(),
     debriefedAt: toIso(call.debriefedAt),
   };

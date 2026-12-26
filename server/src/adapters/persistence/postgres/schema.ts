@@ -148,6 +148,9 @@ export const callSessions = pgTable(
     // What Sarvam 105B pulled out of the voice note.
     story: text("story"),
     followUp: text("follow_up"),
+    // What Sarvam Prism decided about the voice note.
+    mood: text("mood", { enum: ["warm", "okay", "low"] }),
+    keepStory: boolean("keep_story"),
     debriefedAt: timestamp("debriefed_at", { withTimezone: true }),
     ...timestamps,
   },
@@ -162,6 +165,28 @@ export const callSessions = pgTable(
       "call_sessions_actual_check",
       sql`(${t.actualAwkward} IS NULL OR ${t.actualAwkward} BETWEEN 1 AND 10) AND (${t.actualJoy} IS NULL OR ${t.actualJoy} BETWEEN 1 AND 10)`,
     ),
+  ],
+);
+
+/** The Family Book: stories kept from check-ins (chosen by Sarvam Prism) and stories the user dictated. */
+export const stories = pgTable(
+  "stories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => parents.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["check-in", "dictated"] }).notNull(),
+    callId: uuid("call_id").references(() => callSessions.id, { onDelete: "set null" }),
+    title: text("title"),
+    text: text("text").notNull(),
+    // The language `text` is written in (the user's language when it was saved).
+    language: text("language").notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    index("stories_parent_id_idx").on(t.parentId),
+    check("stories_source_check", sql`${t.source} IN ('check-in', 'dictated')`),
   ],
 );
 

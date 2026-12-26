@@ -60,6 +60,7 @@ export type QuestionTranslation = {
 };
 
 export type CallStatus = "planned" | "debriefed";
+export type Mood = "warm" | "okay" | "low";
 
 export type Call = {
   id: string;
@@ -75,6 +76,8 @@ export type Call = {
   transcript: string | null;
   story: string | null;
   followUp: string | null;
+  mood: Mood | null;
+  keepStory: boolean | null;
   debriefedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -84,5 +87,18 @@ export type NewCall = Pick<Call, "parentId" | "questionEntryId" | "forecastAwkwa
 
 export type CallDebrief = Pick<
   Call,
-  "actualAwkward" | "actualJoy" | "askedQuestion" | "voiceNoteKey" | "transcript" | "story" | "followUp"
+  "actualAwkward" | "actualJoy" | "askedQuestion" | "voiceNoteKey" | "transcript" | "story" | "followUp" | "mood" | "keepStory"
 >;
+
+export type Story = {
+  id: string;
+  parentId: string;
+  source: "check-in" | "dictated";
+  callId: string | null;
+  title: string | null;
+  text: string;
+  language: string;
+  createdAt: Date;
+};
+
+export type NewStory = Omit<Story, "id" | "createdAt">;

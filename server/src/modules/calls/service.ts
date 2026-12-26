@@ -1,11 +1,19 @@
 import type { CallInsight, DebriefFields, LanguageCode, LocalizedText } from "@baatein/contracts";
 import { notFound, validationFailed } from "../../core/errors.js";
 import type { Call, Parent, User } from "../../domain/models.js";
-import type { SpeechToText, StoryExtractor, StoryNotes, VoiceNote } from "../../ports/conversation.js";
+import type {
+  CheckInJudge,
+  CheckInJudgement,
+  SpeechToText,
+  StoryExtractor,
+  StoryNotes,
+  VoiceNote,
+} from "../../ports/conversation.js";
 import type { BlobStorage } from "../../ports/language.js";
 import type { CallsRepository } from "../../ports/repositories.js";
 import type { ParentsService } from "../parents/service.js";
 import type { PlannedQuestion, QuestionsService } from "../questions/service.js";
+import type { StoriesService } from "../stories/service.js";
 import { callInsight } from "./insight.js";
 
 /** A call that was started but never checked in on is only offered again for this long. */
@@ -28,6 +36,8 @@ export class CallsService {
     private readonly storage: BlobStorage,
     private readonly speechToText: SpeechToText,
     private readonly storyExtractor: StoryExtractor,
+    private readonly checkInJudge: CheckInJudge,
+    private readonly stories: StoriesService,
   ) {}
 
   /** Saves the guess made before calling. */
@@ -84,6 +94,7 @@ export class CallsService {
     const voiceNoteKey = await this.saveVoiceNote(call.id, note);
     const transcript = await this.transcribe(note);
     const notes = await this.extractStory(transcript, user, parent, question);
+    const judgement = await this.judge(transcript, parent);
 
     if (fields.askedQuestion && call.questionEntryId) {
       await this.questions.resolve(user, parent.id, call.questionEntryId, "talked");
@@ -97,7 +108,14 @@ export class CallsService {
       transcript,
       story: notes.story,
       followUp: notes.followUp,
+      mood: judgement?.mood ?? null,
+      keepStory: judgement?.keepStory ?? null,
     });
+
+    // Prism decides what's worth keeping; the Family Book only gets real stories.
+    if (saved.keepStory && saved.story) {
+      await this.stories.keepFromCheckIn(user, parent, saved.id, saved.story);
+    }
     return this.view(user, parent, saved);
   }
 
@@ -154,6 +172,17 @@ export class CallsService {
       return transcript.text;
     } catch (e) {
       console.warn(`Saving the check-in without a transcript: ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  /** Sarvam Prism's view of the voice note. Null when there's no note or Prism can't be reached. */
+  private async judge(transcript: string | null, parent: Parent): Promise<CheckInJudgement | null> {
+    if (!transcript) return null;
+    try {
+      return await this.checkInJudge.judge({ transcript, parentName: parent.name });
+    } catch (e) {
+      console.warn(`Saving the check-in without Prism's judgement: ${(e as Error).message}`);
       return null;
     }
   }

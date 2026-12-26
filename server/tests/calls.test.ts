@@ -1,7 +1,7 @@
-import type { CallResponse, CallSummaryResponse, CreateUserResponse, CurrentQuestionResponse, ParentDto, PendingCallResponse, QuestionDto } from "@baatein/contracts";
+import type { CallResponse, CallSummaryResponse, StoryDto, CreateUserResponse, CurrentQuestionResponse, ParentDto, PendingCallResponse, QuestionDto } from "@baatein/contracts";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { FakeSpeechToText, FakeStoryExtractor } from "../src/adapters/fakes/conversation.js";
+import type { FakeCheckInJudge, FakeSpeechToText, FakeStoryExtractor } from "../src/adapters/fakes/conversation.js";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createContainer } from "../src/container.js";
@@ -10,6 +10,7 @@ const container = createContainer(loadEnv());
 const app = createApp(container);
 const speechToText = container.speechToText as FakeSpeechToText;
 const storyExtractor = container.storyExtractor as FakeStoryExtractor;
+const judge = container.checkInJudge as FakeCheckInJudge;
 
 beforeAll(async () => {
   await container.questions.syncBank();
@@ -20,6 +21,8 @@ beforeEach(async () => {
   speechToText.calls = [];
   speechToText.failing = false;
   storyExtractor.calls = [];
+  judge.calls = [];
+  judge.next = { keepStory: true, mood: "warm" };
 });
 
 afterAll(async () => {
@@ -211,5 +214,23 @@ describe("calls", () => {
       await request(token, "GET", `/api/v1/parents/${parent.id}/calls/summary`),
     );
     expect(summary.insight).toMatchObject({ calibrated: false, easierThanFeared: 3 });
+  });
+
+  it("lets Sarvam Prism decide what goes into the Family Book, and how the parent seemed", async () => {
+    const { token, parent } = await setUp();
+
+    const kept = await startCall(token, parent.id);
+    const first = await json<CallResponse>(await debrief(token, kept.call.id, goodCall, voiceNote));
+    expect(first.call).toMatchObject({ mood: "warm", keptInFamilyBook: true });
+
+    judge.next = { keepStory: false, mood: "low" };
+    const smallTalk = await startCall(token, parent.id);
+    const second = await json<CallResponse>(await debrief(token, smallTalk.call.id, goodCall, voiceNote));
+    expect(second.call).toMatchObject({ mood: "low", keptInFamilyBook: false });
+
+    const book = await json<StoryDto[]>(await request(token, "GET", `/api/v1/parents/${parent.id}/stories`));
+    expect(book).toHaveLength(1);
+    expect(book[0]).toMatchObject({ source: "check-in", language: "en-IN" });
+    expect(book[0]!.text).toContain("first day at school");
   });
 });
