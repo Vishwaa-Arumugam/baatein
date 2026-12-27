@@ -1,0 +1,27 @@
+# One-click deploy on Render (Dashboard → New → Blueprint → pick this repo).
+# Runs the Baatein server, which also serves the web app, plus a free Postgres database.
+services:
+  - type: web
+    name: baatein
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:web
+    # Create or update the tables, then start the server (it reads PORT from Render).
+    startCommand: npm run db:migrate -w server && npm start -w server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: baatein-db
+          property: connectionString
+      # Your key from indus.sarvam.ai; Render asks for it when you create the Blueprint.
+      - key: SARVAM_API_KEY
+        sync: false
+
+databases:
+  - name: baatein-db
+    plan: free
+    databaseName: baatein
+    user: baatein

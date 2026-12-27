@@ -233,6 +233,8 @@ cloudflared tunnel --url http://localhost:8787 # optional: a public https:// add
 
 On a public link, everything that spends Sarvam credits has a per-visitor hourly limit.
 
+**Deploy it for free on Render:** the repo includes [`render.yaml`](render.yaml). In Render, choose **New → Blueprint**, pick this repo and paste your `SARVAM_API_KEY`. It creates the server (which also serves the web app) and a Postgres database, and runs the migrations on every start.
+
 **Checks:**
 
 ```bash
