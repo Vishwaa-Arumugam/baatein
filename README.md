@@ -8,7 +8,7 @@ It is not an AI that talks to your parents for you. It's the opposite. Baatein i
 
 Built for the [Sarvam AI Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), track *Call Family More*.
 
-**Try it live in your browser:** https://rapidly-robbie-deposits-knew.trycloudflare.com. Works best in a phone-sized window. Calling opens your dialer only in the mobile app; on the web it goes straight to the check-in.
+**Try it live in your browser:** link coming shortly (deploying to Render). Works best in a phone-sized window. Calling opens your dialer only in the mobile app; on the web it goes straight to the check-in.
 
 <table>
   <tr>
