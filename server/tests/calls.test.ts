@@ -141,6 +141,15 @@ describe("calls", () => {
     expect(speechToText.calls).toHaveLength(1);
   });
 
+  it("sends a browser voice note to Saaras without the codec part of its type", async () => {
+    const { token, parent } = await setUp();
+    const { call } = await startCall(token, parent.id);
+    const webNote = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "audio/webm;codecs=opus" });
+    await debrief(token, call.id, goodCall, webNote);
+
+    expect(speechToText.calls[0]?.contentType).toBe("audio/webm");
+  });
+
   it("works without a voice note, and keeps the check-in when Saaras is unavailable", async () => {
     const { token, parent } = await setUp();
 

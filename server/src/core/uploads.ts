@@ -29,6 +29,13 @@ export async function readFile(form: Form, field: string): Promise<UploadedFile 
   return {
     data,
     fileName: file.name || field,
-    contentType: file.type || "application/octet-stream",
+    contentType: baseType(file.type),
   };
+}
+
+/** Browsers record "audio/webm;codecs=opus", but Sarvam only accepts the plain "audio/webm". */
+function baseType(type: string): string {
+  const base = type.split(";")[0]?.trim();
+  if (!base) return "application/octet-stream";
+  return base;
 }
