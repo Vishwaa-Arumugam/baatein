@@ -184,7 +184,7 @@ export const stories = pgTable(
     parentId: uuid("parent_id")
       .notNull()
       .references(() => parents.id, { onDelete: "cascade" }),
-    source: text("source", { enum: ["check-in", "dictated"] }).notNull(),
+    source: text("source", { enum: ["check-in", "dictated", "photo"] }).notNull(),
     callId: uuid("call_id").references(() => callSessions.id, { onDelete: "set null" }),
     title: text("title"),
     text: text("text").notNull(),
@@ -194,7 +194,7 @@ export const stories = pgTable(
   },
   (t) => [
     index("stories_parent_id_idx").on(t.parentId),
-    check("stories_source_check", sql`${t.source} IN ('check-in', 'dictated')`),
+    check("stories_source_check", sql`${t.source} IN ('check-in', 'dictated', 'photo')`),
   ],
 );
 

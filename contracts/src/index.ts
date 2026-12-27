@@ -273,7 +273,7 @@ export type CallSummaryResponse = { insight: CallInsight };
 
 export type StoryDto = {
   id: string;
-  source: "check-in" | "dictated";
+  source: "check-in" | "dictated" | "photo";
   title: string | null;
   text: string;
   language: LanguageCode;

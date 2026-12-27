@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { useStories } from "../../../features/book/api";
+import { AddPhotoStory } from "../../../features/book/components/AddPhotoStory";
 import { BookCard } from "../../../features/book/components/BookCard";
 import { StoryCard } from "../../../features/book/components/StoryCard";
 import { TellAStory } from "../../../features/book/components/TellAStory";
@@ -32,6 +33,7 @@ export default function FamilyBook() {
 
       <BookCard parentId={parentId} name={name} storyCount={list.length} />
       <TellAStory parentId={parentId} name={name} />
+      <AddPhotoStory parentId={parentId} name={name} />
 
       {list.length === 0 ? (
         <AppText variant="caption">No stories yet. They'll appear here after your calls, or when you tell one.</AppText>

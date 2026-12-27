@@ -2,7 +2,7 @@ import type { LanguageCode } from "@baatein/contracts";
 import { randomBytes } from "node:crypto";
 import { validationFailed } from "../../core/errors.js";
 import type { FamilyBook, Parent, Story, User } from "../../domain/models.js";
-import type { BookTranslator, StoryDictator, VoiceNote } from "../../ports/conversation.js";
+import type { BookTranslator, DocumentReader, StoryDictator, UploadedFile, VoiceNote } from "../../ports/conversation.js";
 import type { BlobStorage } from "../../ports/language.js";
 import type { FamilyBooksRepository, StoriesRepository } from "../../ports/repositories.js";
 import type { ParentsService } from "../parents/service.js";
@@ -17,6 +17,7 @@ export class StoriesService {
     private readonly storage: BlobStorage,
     private readonly dictator: StoryDictator,
     private readonly translator: BookTranslator,
+    private readonly reader: DocumentReader,
   ) {}
 
   async list(user: User, parentId: string): Promise<Story[]> {
@@ -44,6 +45,25 @@ export class StoriesService {
       title: page.title,
       text: page.story,
       language: user.language,
+    });
+  }
+
+  /**
+   * "Add a photo": Sarvam Document AI reads a handwritten recipe, letter or diary page.
+   * It's kept word for word, in the parent's language: it's their handwriting, not a summary.
+   */
+  async fromPhoto(user: User, parentId: string, photo: UploadedFile): Promise<Story> {
+    const parent = await this.parents.get(user.id, parentId);
+    const text = await this.reader.read(photo, parent.language as LanguageCode);
+    if (text.trim() === "") throw validationFailed({ photo: "Couldn't find any writing in that photo" });
+
+    return this.repo.create({
+      parentId: parent.id,
+      source: "photo",
+      callId: null,
+      title: `In ${parent.name}'s own words`,
+      text,
+      language: parent.language,
     });
   }
 

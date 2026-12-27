@@ -1,7 +1,7 @@
 import type { FamilyBookResponse, StoryDto } from "@baatein/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../shared/api/client";
-import { appendVoiceNote } from "../../shared/api/voiceNoteUpload";
+import { appendPhoto, appendVoiceNote } from "../../shared/api/voiceNoteUpload";
 
 const storiesKey = (parentId: string) => ["parents", parentId, "stories"] as const;
 const bookKey = (parentId: string) => ["parents", parentId, "book"] as const;
@@ -17,6 +17,19 @@ export function useDictateStory(parentId: string) {
       const form = new FormData();
       await appendVoiceNote(form, voiceNoteUri);
       return api<StoryDto>(`/api/v1/parents/${parentId}/stories/dictate`, { method: "POST", body: form });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: storiesKey(parentId) }),
+  });
+}
+
+/** "Add a photo": Sarvam Document AI reads a handwritten recipe or letter into a page. */
+export function useAddPhotoStory(parentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (photoUri: string) => {
+      const form = new FormData();
+      await appendPhoto(form, photoUri);
+      return api<StoryDto>(`/api/v1/parents/${parentId}/stories/photo`, { method: "POST", body: form });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: storiesKey(parentId) }),
   });

@@ -39,6 +39,12 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Baatein reads a photo you pick (a handwritten recipe or letter) into your Family Book."
+        }
       ]
     ],
     "scheme": "baatein"

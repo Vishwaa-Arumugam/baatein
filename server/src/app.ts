@@ -68,6 +68,7 @@ function limitPaidRoutes(app: Hono) {
   app.post("/api/v1/calls/:id/debrief", limitPerVisitor("debrief", 20, HOUR));
   app.post("/api/v1/parents/:id/stories/dictate", limitPerVisitor("dictate", 20, HOUR));
   app.post("/api/v1/parents/:id/book", limitPerVisitor("book", 10, HOUR));
+  app.post("/api/v1/parents/:id/stories/photo", limitPerVisitor("photo", 10, HOUR));
   app.post("/api/v1/me/voice", limitPerVisitor("voice", 5, HOUR));
 }
 

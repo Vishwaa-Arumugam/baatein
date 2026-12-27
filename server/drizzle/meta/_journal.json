@@ -64,6 +64,13 @@
       "when": 1798269946349,
       "tag": "0008_own_voice",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798376717636,
+      "tag": "0009_photo_stories",
+      "breakpoints": true
     }
   ]
 }

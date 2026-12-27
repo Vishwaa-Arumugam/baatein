@@ -9,6 +9,7 @@ import { Card } from "../../../shared/ui/Card";
 export function StoryCard({ story }: { story: StoryDto }) {
   let source = "From a call";
   if (story.source === "dictated") source = "Told by you";
+  if (story.source === "photo") source = "From a photo";
 
   return (
     <Card style={styles.card}>

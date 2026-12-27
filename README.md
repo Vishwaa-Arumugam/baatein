@@ -153,7 +153,7 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 - **Fading:** after 3 accurate guesses in a row, the forecast step steps aside.
 - **Mood:** if Sarvam Prism hears that she seemed low, the reveal suggests a short call again in the next day or two. That's more human contact, never advice.
 - **Threaded questions:** "Picked because, last time: *she cooked with her mother on a wood stove*" → *"Which dish did your mother make that you still miss?"*
-- **Family Book:** kept stories and dictated stories, made into one book and translated into her language.
+- **Family Book:** kept stories, dictated stories and **photos of her handwriting** (a recipe, an old letter, read by Document AI), made into one book and translated into her language.
 - **Your own voice:** with consent, the question in her language plays in your cloned voice. Delete it any time.
 
 ## What's next
@@ -173,7 +173,7 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 | **Token Factory** (`embeddinggemma-2`, `/v2/embeddings`) | Threaded questions: the next question is the one closest in meaning to what she just shared | Live |
 | **Sarvam Prism** (`sarvam-prism`, Decisions API) | After a check-in: is there a story worth keeping? How did she seem (warm / okay / low)? | Live |
 | **Dictate** | "Tell a story": a spoken memory becomes a titled Family Book page | Live |
-| **Document AI** (Document Translation) | Translates the whole Family Book into the parent's language, keeping the layout | Live |
+| **Document AI** (Parse with Sarvam Vision, and Document Translation) | Reads a photo of Amma's handwritten recipe or an old letter into the Family Book, word for word; translates the whole book into the parent's language | Live |
 | **Content Studio** (Instant Voice Cloning) | The question in her language, in *your own* voice (only yours, only with consent) | Live |
 | **Cowork** | A Sunday ritual agent that emails you a reminder and an opener ([setup](docs/cowork/sunday-ritual-agent.md)) | Live (in the Sarvam workspace) |
 | **Saaras v4** (`saaras:v4`) | Transcribing the after-call voice note (codemix mode, language auto-detected) | Live |
@@ -270,6 +270,7 @@ All routes are under `/api/v1` unless noted, and need `Authorization: Bearer <to
 | GET | `/parents/:id/calls/summary` | How calls have gone vs the guesses, and whether guessing can be skipped |
 | GET | `/parents/:id/stories` | The Family Book's stories |
 | POST | `/parents/:id/stories/dictate` | Multipart `voiceNote` → a new story page (Dictate) |
+| POST | `/parents/:id/stories/photo` | Multipart `photo` → a page read word for word by Document AI (Parse) |
 | GET, POST | `/parents/:id/book` | The latest Family Book, or make a new one (translated by Document AI in the background) |
 | POST, DELETE | `/me/voice` | Save (multipart `voiceNote` + `consent=true`) or delete your own voice |
 

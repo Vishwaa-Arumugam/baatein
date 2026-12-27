@@ -1,7 +1,7 @@
 import type { CreateUserResponse, FamilyBookResponse, ParentDto, StoryDto } from "@baatein/contracts";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { FakeBookTranslator, FakeStoryDictator } from "../src/adapters/fakes/conversation.js";
+import type { FakeBookTranslator, FakeDocumentReader, FakeStoryDictator } from "../src/adapters/fakes/conversation.js";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createContainer } from "../src/container.js";
@@ -10,11 +10,13 @@ const container = createContainer(loadEnv());
 const app = createApp(container);
 const dictator = container.storyDictator as FakeStoryDictator;
 const translator = container.bookTranslator as FakeBookTranslator;
+const reader = container.documentReader as FakeDocumentReader;
 
 beforeEach(async () => {
   await container.database.db.execute(sql`TRUNCATE users, parents CASCADE`);
   dictator.calls = 0;
   translator.calls = 0;
+  reader.calls = [];
 });
 
 afterAll(async () => {
@@ -112,5 +114,17 @@ describe("Family Book", () => {
     const stranger = await setUp("ta-IN", "Stranger");
     expect((await request(stranger.token, "GET", `${owner.base}/stories`)).status).toBe(404);
     expect((await dictate(stranger.token, owner.base)).status).toBe(404);
+  });
+
+  it("reads a photo of a handwritten page with Document AI, in the parent's language", async () => {
+    const { token, base } = await setUp("ta-IN");
+    const form = new FormData();
+    form.append("photo", new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" }), "recipe.jpg");
+    const response = await request(token, "POST", `${base}/stories/photo`, form);
+
+    expect(response.status).toBe(201);
+    expect(await json<StoryDto>(response)).toMatchObject({ source: "photo", language: "ta-IN", title: "In Amma's own words" });
+    expect(reader.calls).toEqual([{ language: "ta-IN" }]);
+    expect((await request(token, "POST", `${base}/stories/photo`, new FormData())).status).toBe(400);
   });
 });

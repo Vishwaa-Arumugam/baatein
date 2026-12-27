@@ -1,7 +1,7 @@
 import type { FamilyBookResponse } from "@baatein/contracts";
 import { Hono } from "hono";
 import { validationFailed } from "../../core/errors.js";
-import { readVoiceNote, uploadLimit, type Form } from "../../core/uploads.js";
+import { readFile, readVoiceNote, uploadLimit, type Form } from "../../core/uploads.js";
 import { validateIdParam } from "../../core/validation.js";
 import type { AppEnv, AuthMiddleware } from "../../middleware/auth.js";
 import { toFamilyBookDto, toStoryDto } from "./dto.js";
@@ -19,6 +19,12 @@ export function storiesRoutes(stories: StoriesService, auth: AuthMiddleware) {
       const note = await readVoiceNote((await c.req.parseBody()) as Form);
       if (!note) throw validationFailed({ voiceNote: "Record your story first" });
       const story = await stories.dictate(c.get("user"), c.req.valid("param").id, note);
+      return c.json(toStoryDto(story), 201);
+    })
+    .post("/:id/stories/photo", validateIdParam("Parent"), uploadLimit(), async (c) => {
+      const photo = await readFile((await c.req.parseBody()) as Form, "photo");
+      if (!photo) throw validationFailed({ photo: "Choose a photo first" });
+      const story = await stories.fromPhoto(c.get("user"), c.req.valid("param").id, photo);
       return c.json(toStoryDto(story), 201);
     })
     .get("/:id/book", validateIdParam("Parent"), async (c) => {

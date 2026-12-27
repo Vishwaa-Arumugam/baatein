@@ -1,0 +1,2 @@
+ALTER TABLE "stories" DROP CONSTRAINT "stories_source_check";--> statement-breakpoint
+ALTER TABLE "stories" ADD CONSTRAINT "stories_source_check" CHECK ("stories"."source" IN ('check-in', 'dictated', 'photo'));

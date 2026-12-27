@@ -51,3 +51,10 @@ export interface StoryDictator {
 export interface BookTranslator {
   translateHtml(html: string, from: LanguageCode, to: LanguageCode): Promise<string>;
 }
+
+export type UploadedFile = { data: Uint8Array; fileName: string; contentType: string };
+
+/** Sarvam Document AI (Parse, Sarvam Vision): reads a photo of a page, printed or handwritten. */
+export interface DocumentReader {
+  read(page: UploadedFile, language: LanguageCode): Promise<string>;
+}

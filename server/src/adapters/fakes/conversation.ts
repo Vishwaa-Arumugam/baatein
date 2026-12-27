@@ -5,6 +5,7 @@ import type {
   CheckInJudge,
   DictateContext,
   DictatedStory,
+  DocumentReader,
   Embedder,
   CheckInJudgement,
   SpeechToText,
@@ -13,6 +14,7 @@ import type {
   StoryInput,
   StoryNotes,
   Transcript,
+  UploadedFile,
   VoiceNote,
 } from "../../ports/conversation.js";
 
@@ -136,5 +138,20 @@ export class UnavailableStoryDictator implements StoryDictator {
 export class UnavailableBookTranslator implements BookTranslator {
   async translateHtml(): Promise<never> {
     throw new ProviderUnavailableError("Book translation is off: SARVAM_API_KEY is not set");
+  }
+}
+
+export class FakeDocumentReader implements DocumentReader {
+  calls: { language: string }[] = [];
+
+  async read(_page: UploadedFile, language: LanguageCode): Promise<string> {
+    this.calls.push({ language });
+    return "Rasam\n\nTamarind, tomato, pepper, a pinch of hing. Boil gently. Never let it boil over.";
+  }
+}
+
+export class UnavailableDocumentReader implements DocumentReader {
+  async read(): Promise<never> {
+    throw new ProviderUnavailableError("Reading photos is off: SARVAM_API_KEY is not set");
   }
 }

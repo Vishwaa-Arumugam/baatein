@@ -21,3 +21,14 @@ function webExtension(mimeType: string): string {
   if (mimeType.includes("ogg")) return "ogg";
   return "m4a";
 }
+
+/** Adds a picked photo to a form upload, on both web and phone. */
+export async function appendPhoto(form: FormData, uri: string) {
+  if (Platform.OS === "web") {
+    const blob = await (await fetch(uri)).blob();
+    form.append("photo", blob, "page.jpg");
+    return;
+  }
+  const file = new File(uri);
+  form.append("photo", file, file.name);
+}

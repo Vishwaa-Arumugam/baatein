@@ -3,6 +3,7 @@ import type { Env } from "../config/env.js";
 import type {
   BookTranslator,
   CheckInJudge,
+  DocumentReader,
   Embedder,
   SpeechToText,
   StoryDictator,
@@ -13,12 +14,14 @@ import { FallbackTranslator } from "./composite/fallback-translator.js";
 import {
   FakeBookTranslator,
   FakeCheckInJudge,
+  FakeDocumentReader,
   FakeEmbedder,
   FakeSpeechToText,
   FakeStoryDictator,
   FakeStoryExtractor,
   UnavailableBookTranslator,
   UnavailableCheckInJudge,
+  UnavailableDocumentReader,
   UnavailableEmbedder,
   UnavailableSpeechToText,
   UnavailableStoryDictator,
@@ -27,6 +30,7 @@ import {
 import { FakeSpeechSynthesizer, FakeTranslator, FakeVoiceCloner } from "./fakes/language.js";
 import { UnavailableSpeechSynthesizer, UnavailableTranslator, UnavailableVoiceCloner } from "./fakes/unavailable.js";
 import { SarvamCheckInJudge } from "./sarvam/check-in-judge.js";
+import { SarvamDocumentReader } from "./sarvam/document-reader.js";
 import { SarvamDocumentTranslator } from "./sarvam/document-translator.js";
 import { SarvamMayuraTranslator } from "./sarvam/mayura-translator.js";
 import { SarvamSpeechSynthesizer } from "./sarvam/speech.js";
@@ -52,6 +56,7 @@ export type LanguageProviders = {
   storyDictator: StoryDictator;
   bookTranslator: BookTranslator;
   voiceCloner: VoiceCloner;
+  documentReader: DocumentReader;
   storage: BlobStorage;
 };
 
@@ -69,6 +74,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       storyDictator: new FakeStoryDictator(),
       bookTranslator: new FakeBookTranslator(),
       voiceCloner: new FakeVoiceCloner(),
+      documentReader: new FakeDocumentReader(),
       storage: new MemoryStorage(),
     };
   }
@@ -87,6 +93,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       storyDictator: new UnavailableStoryDictator(),
       bookTranslator: new UnavailableBookTranslator(),
       voiceCloner: new UnavailableVoiceCloner(),
+      documentReader: new UnavailableDocumentReader(),
       storage,
     };
   }
@@ -104,6 +111,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     storyDictator: new SarvamStoryDictator(client),
     bookTranslator: new SarvamDocumentTranslator(client),
     voiceCloner: new SarvamVoiceCloner(client),
+    documentReader: new SarvamDocumentReader(client),
     storage,
   };
 }

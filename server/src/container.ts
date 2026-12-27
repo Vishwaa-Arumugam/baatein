@@ -45,6 +45,7 @@ export function createContainer(env: Env) {
     providers.storage,
     providers.storyDictator,
     providers.bookTranslator,
+    providers.documentReader,
   );
 
   const callsRepo = new PostgresCallsRepository(database.db);

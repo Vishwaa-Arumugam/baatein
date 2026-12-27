@@ -97,7 +97,7 @@ export type CallDebrief = Pick<
 export type Story = {
   id: string;
   parentId: string;
-  source: "check-in" | "dictated";
+  source: "check-in" | "dictated" | "photo";
   callId: string | null;
   title: string | null;
   text: string;
