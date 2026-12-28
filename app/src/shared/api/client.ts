@@ -45,6 +45,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) throw toApiError(response.status, data);
+  // Something answered, but not the Baatein server (e.g. a web page instead of JSON).
+  if (data === null) {
+    throw new ApiError(response.status, "unknown", `${API_URL} didn't answer like the Baatein server. Is it the right address?`);
+  }
   return data as T;
 }
 
