@@ -273,7 +273,7 @@ export type CallSummaryResponse = { insight: CallInsight };
 
 export type StoryDto = {
   id: string;
-  source: "check-in" | "dictated" | "photo";
+  source: "check-in" | "dictated" | "photo" | "kahaani";
   title: string | null;
   text: string;
   language: LanguageCode;
@@ -295,6 +295,50 @@ export type FamilyBookDto = {
 };
 
 export type FamilyBookResponse = { book: FamilyBookDto | null };
+
+// ---------- Kahaani Call (Sarvam Voice Agents) ----------
+
+export type KahaaniDto = {
+  id: string;
+  /** "waiting" until the parent has talked to the story agent. */
+  status: "waiting" | "done";
+  /** What the parent shared, saved in the Family Book. */
+  story: StoryDto | null;
+  /** Something to ask them about when you call. */
+  followUp: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+};
+
+export type KahaaniResponse = { kahaani: KahaaniDto | null };
+/** `link` is a path on the server, e.g. "/kahaani/abc…"; it's only shown once, when the link is made. */
+export type NewKahaaniResponse = { kahaani: KahaaniDto; link: string };
+
+/** What the parent's page shows, and which Samvaad agent it talks to. */
+export type KahaaniInviteDto = {
+  status: "waiting" | "done";
+  parentName: string;
+  childName: string;
+  language: LanguageCode;
+  /** In the parent's language. */
+  invite: string;
+  /** The agent's first words, in the parent's language. */
+  greeting: string;
+  /** Shown after the talk, in the parent's language. */
+  thanks: string;
+  agent: { orgId: string; workspaceId: string; appId: string; languageName: string };
+};
+
+export const finishKahaaniInput = z.object({
+  // Samvaad interaction IDs look like "20261228/9f1c2a7e-…".
+  interactionId: z.string().regex(/^\d{8}\/[\w-]+$/, "Not a Samvaad interaction ID"),
+  // The live transcript from the browser, used if Samvaad's copy isn't ready yet.
+  lines: z
+    .array(z.object({ speaker: z.enum(["agent", "parent"]), text: z.string().max(2000) }))
+    .max(200)
+    .default([]),
+});
+export type FinishKahaaniInput = z.infer<typeof finishKahaaniInput>;
 
 /** A sentence to read aloud when saving your own voice (any language works). */
 export const VOICE_SAMPLE_SECONDS = 15;

@@ -71,6 +71,8 @@ function RootStack() {
         <Stack.Screen name="call/[callId]/debrief" options={{ title: "Check in" }} />
         <Stack.Screen name="call/[callId]/reveal" options={{ title: "How it went" }} />
       </Stack.Protected>
+      {/* Opened by a parent from a link, signed in or not. */}
+      <Stack.Screen name="kahaani/[token]" options={{ headerShown: false, title: "Baatein" }} />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="onboarding/index" options={{ headerShown: false, title: "Welcome" }} />
         <Stack.Screen name="onboarding/profile" options={{ title: "Your profile" }} />

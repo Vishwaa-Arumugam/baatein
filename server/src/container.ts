@@ -2,6 +2,7 @@ import { createLanguageProviders } from "./adapters/language-providers.js";
 import { createDatabase } from "./adapters/persistence/postgres/client.js";
 import { PostgresCallsRepository } from "./adapters/persistence/postgres/calls-repository.js";
 import { PostgresFamilyBooksRepository } from "./adapters/persistence/postgres/family-books-repository.js";
+import { PostgresKahaaniRepository } from "./adapters/persistence/postgres/kahaani-repository.js";
 import { PostgresStoriesRepository } from "./adapters/persistence/postgres/stories-repository.js";
 import { PostgresParentsRepository } from "./adapters/persistence/postgres/parents-repository.js";
 import { PostgresQuestionsRepository } from "./adapters/persistence/postgres/questions-repository.js";
@@ -9,6 +10,7 @@ import { PostgresTranslationsRepository } from "./adapters/persistence/postgres/
 import { PostgresUsersRepository } from "./adapters/persistence/postgres/users-repository.js";
 import type { Env } from "./config/env.js";
 import { CallsService } from "./modules/calls/service.js";
+import { KahaaniService } from "./modules/kahaani/service.js";
 import { ParentsService } from "./modules/parents/service.js";
 import { QuestionLocalizer } from "./modules/questions/localizer.js";
 import { QuestionsService } from "./modules/questions/service.js";
@@ -60,7 +62,16 @@ export function createContainer(env: Env) {
     stories,
   );
 
-  return { database, ...providers, users, parents, questions, calls, stories };
+  const kahaani = new KahaaniService(
+    new PostgresKahaaniRepository(database.db),
+    parents,
+    stories,
+    providers.voiceAgent,
+    providers.translator,
+    providers.storyExtractor,
+  );
+
+  return { database, ...providers, users, parents, questions, calls, stories, kahaani };
 }
 
 export type Container = ReturnType<typeof createContainer>;

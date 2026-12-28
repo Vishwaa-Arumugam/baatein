@@ -176,7 +176,7 @@ export const callSessions = pgTable(
   ],
 );
 
-/** The Family Book: stories kept from check-ins (chosen by Sarvam Prism) and stories the user dictated. */
+/** The Family Book: stories kept from check-ins (chosen by Sarvam Prism), dictated, read from photos, or told in a Kahaani Call. */
 export const stories = pgTable(
   "stories",
   {
@@ -184,7 +184,7 @@ export const stories = pgTable(
     parentId: uuid("parent_id")
       .notNull()
       .references(() => parents.id, { onDelete: "cascade" }),
-    source: text("source", { enum: ["check-in", "dictated", "photo"] }).notNull(),
+    source: text("source", { enum: ["check-in", "dictated", "photo", "kahaani"] }).notNull(),
     callId: uuid("call_id").references(() => callSessions.id, { onDelete: "set null" }),
     title: text("title"),
     text: text("text").notNull(),
@@ -194,7 +194,7 @@ export const stories = pgTable(
   },
   (t) => [
     index("stories_parent_id_idx").on(t.parentId),
-    check("stories_source_check", sql`${t.source} IN ('check-in', 'dictated', 'photo')`),
+    check("stories_source_check", sql`${t.source} IN ('check-in', 'dictated', 'photo', 'kahaani')`),
   ],
 );
 
@@ -219,6 +219,33 @@ export const familyBooks = pgTable(
   (t) => [
     index("family_books_parent_id_idx").on(t.parentId),
     check("family_books_status_check", sql`${t.status} IN ('translating', 'ready', 'failed')`),
+  ],
+);
+
+/**
+ * A Kahaani Call: a link the user sends their parent, who opens it and tells a story to a
+ * Sarvam Voice Agent. The story goes into the Family Book and comes back to the user as a nudge to call.
+ */
+export const kahaaniCalls = pgTable(
+  "kahaani_calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => parents.id, { onDelete: "cascade" }),
+    // Only a hash of the link's token is stored, like login tokens.
+    tokenHash: text("token_hash").notNull().unique(),
+    status: text("status", { enum: ["waiting", "done"] }).notNull().default("waiting"),
+    interactionId: text("interaction_id"),
+    storyId: uuid("story_id").references(() => stories.id, { onDelete: "set null" }),
+    // "Ask her about…": the follow-up handed back to the user.
+    followUp: text("follow_up"),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    index("kahaani_calls_parent_id_idx").on(t.parentId),
+    check("kahaani_calls_status_check", sql`${t.status} IN ('waiting', 'done')`),
   ],
 );
 

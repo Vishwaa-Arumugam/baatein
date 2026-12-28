@@ -19,6 +19,24 @@ services:
       # Your key from indus.sarvam.ai; Render asks for it when you create the Blueprint.
       - key: SARVAM_API_KEY
         sync: false
+      # Kahaani Call (Sarvam Voice Agents). Optional: see docs/voice-agents/kahaani-agent.md.
+      - key: SARVAM_VOICE_AGENT_API_KEY
+        sync: false
+      - key: SARVAM_VOICE_AGENT_ORG_ID
+        sync: false
+      - key: SARVAM_VOICE_AGENT_WORKSPACE_ID
+        sync: false
+      - key: SARVAM_VOICE_AGENT_APP_ID
+        sync: false
+      # Kahaani Call (Sarvam Voice Agents). Optional: see docs/voice-agents/kahaani-agent.md.
+      - key: SARVAM_VOICE_AGENT_API_KEY
+        sync: false
+      - key: SARVAM_VOICE_AGENT_ORG_ID
+        sync: false
+      - key: SARVAM_VOICE_AGENT_WORKSPACE_ID
+        sync: false
+      - key: SARVAM_VOICE_AGENT_APP_ID
+        sync: false
 
 databases:
   - name: baatein-db

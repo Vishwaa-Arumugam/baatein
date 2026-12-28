@@ -1,6 +1,7 @@
 import { ProviderUnavailableError } from "../../ports/language.js";
 import type { LanguageCode } from "@baatein/contracts";
 import type {
+  AgentLine,
   BookTranslator,
   CheckInJudge,
   DictateContext,
@@ -15,6 +16,8 @@ import type {
   StoryNotes,
   Transcript,
   UploadedFile,
+  VoiceAgent,
+  VoiceAgentIds,
   VoiceNote,
 } from "../../ports/conversation.js";
 
@@ -153,5 +156,41 @@ export class FakeDocumentReader implements DocumentReader {
 export class UnavailableDocumentReader implements DocumentReader {
   async read(): Promise<never> {
     throw new ProviderUnavailableError("Reading photos is off: SARVAM_API_KEY is not set");
+  }
+}
+
+export class FakeVoiceAgent implements VoiceAgent {
+  signedUrlCalls: Record<string, string | undefined>[] = [];
+  lines: AgentLine[] = [
+    { speaker: "agent", text: "Vanakkam Amma! Tell me about a festival you loved as a child." },
+    { speaker: "parent", text: "Pongal in Madurai. We made sweet pongal in a clay pot in the courtyard." },
+  ];
+
+  ids(): VoiceAgentIds {
+    return { orgId: "org-test", workspaceId: "ws-test", appId: "app-test" };
+  }
+
+  async signedUrl(query: Record<string, string | undefined>): Promise<unknown> {
+    this.signedUrlCalls.push(query);
+    return { url: "wss://example.test/session", reference_id: "ref-test" };
+  }
+
+  async transcript(): Promise<AgentLine[]> {
+    return this.lines;
+  }
+}
+
+/** Used when the Samvaad agent isn't set up: everything else in Baatein still works. */
+export class UnavailableVoiceAgent implements VoiceAgent {
+  ids(): never {
+    throw new ProviderUnavailableError("Kahaani Call is off: the Sarvam Voice Agents settings are not set");
+  }
+
+  async signedUrl(): Promise<never> {
+    return this.ids();
+  }
+
+  async transcript(): Promise<never> {
+    return this.ids();
   }
 }

@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const optionalText = z
+  .string()
+  .optional()
+  .transform((v) => v || undefined);
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8787),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is missing; copy .env.example to .env"),
@@ -19,6 +24,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v || undefined),
+  // Kahaani Call: a Sarvam Voice Agents (Samvaad) agent. Its key and IDs come from the Samvaad dashboard.
+  SARVAM_VOICE_AGENT_API_KEY: optionalText,
+  SARVAM_VOICE_AGENT_ORG_ID: optionalText,
+  SARVAM_VOICE_AGENT_WORKSPACE_ID: optionalText,
+  SARVAM_VOICE_AGENT_APP_ID: optionalText,
 });
 
 export type Env = z.infer<typeof envSchema>;

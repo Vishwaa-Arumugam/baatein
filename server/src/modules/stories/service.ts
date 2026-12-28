@@ -30,6 +30,22 @@ export class StoriesService {
     return this.repo.create({ parentId: parent.id, source: "check-in", callId, title: null, text, language: user.language });
   }
 
+  /** A story the parent told Baatein's story agent in a Kahaani Call (Sarvam Voice Agents). */
+  keepFromKahaani(user: User, parent: Parent, text: string): Promise<Story> {
+    return this.repo.create({
+      parentId: parent.id,
+      source: "kahaani",
+      callId: null,
+      title: `${parent.name}, in a Kahaani Call`,
+      text,
+      language: user.language,
+    });
+  }
+
+  find(id: string): Promise<Story | null> {
+    return this.repo.findById(id);
+  }
+
   /** "Tell a story": Sarvam Dictate turns a spoken memory into a written page. */
   async dictate(user: User, parentId: string, note: VoiceNote): Promise<Story> {
     const parent = await this.parents.get(user.id, parentId);

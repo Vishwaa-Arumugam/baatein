@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { FamilyBookLink } from "../../../features/book/components/FamilyBookLink";
 import { PendingCheckIn } from "../../../features/calls/components/PendingCheckIn";
+import { KahaaniCard } from "../../../features/kahaani/components/KahaaniCard";
 import { useDeleteParent, useParent } from "../../../features/parents/api";
 import { ParentDetailsCard } from "../../../features/parents/components/ParentDetailsCard";
 import { QuestionCard } from "../../../features/questions/components/QuestionCard";
@@ -36,6 +37,7 @@ export default function ParentPage() {
       <PendingCheckIn parentId={p.id} parentName={p.name} />
       <QuestionCard parentId={p.id} parentName={p.name} />
       <FamilyBookLink parentId={p.id} name={p.name} />
+      <KahaaniCard parentId={p.id} name={p.name} />
       <ParentDetailsCard parent={p} />
       <TalkedList parentId={p.id} />
 

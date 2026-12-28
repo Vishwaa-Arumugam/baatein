@@ -97,7 +97,7 @@ export type CallDebrief = Pick<
 export type Story = {
   id: string;
   parentId: string;
-  source: "check-in" | "dictated" | "photo";
+  source: "check-in" | "dictated" | "photo" | "kahaani";
   callId: string | null;
   title: string | null;
   text: string;
@@ -106,6 +106,18 @@ export type Story = {
 };
 
 export type NewStory = Omit<Story, "id" | "createdAt">;
+
+export type KahaaniCall = {
+  id: string;
+  parentId: string;
+  tokenHash: string;
+  status: "waiting" | "done";
+  interactionId: string | null;
+  storyId: string | null;
+  followUp: string | null;
+  finishedAt: Date | null;
+  createdAt: Date;
+};
 
 export type FamilyBookStatus = "translating" | "ready" | "failed";
 

@@ -1,0 +1,6 @@
+{
+  "name": "node",
+  "version": "24.0.0",
+  "private": true,
+  "description": "Empty stand-in for the 'node' npm package, which @sarvam/voice-agents-sdk lists as a peer dependency. Without it npm downloads a second Node.js binary and puts it first on the PATH of every npm script."
+}

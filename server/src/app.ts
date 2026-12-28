@@ -8,6 +8,7 @@ import { requireUser } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { limitPerVisitor } from "./middleware/rate-limit.js";
 import { callsRoutes, parentCallsRoutes } from "./modules/calls/routes.js";
+import { kahaaniRoutes, parentKahaaniRoutes } from "./modules/kahaani/routes.js";
 import { mediaRoutes } from "./modules/media/routes.js";
 import { parentsRoutes } from "./modules/parents/routes.js";
 import { questionsRoutes } from "./modules/questions/routes.js";
@@ -39,7 +40,9 @@ export function createApp(container: Container, options: AppOptions = {}) {
     .route("/parents", questionsRoutes(container.questions, auth))
     .route("/parents", parentCallsRoutes(container.calls, auth))
     .route("/parents", storiesRoutes(container.stories, auth))
-    .route("/calls", callsRoutes(container.calls, auth));
+    .route("/parents", parentKahaaniRoutes(container.kahaani, auth))
+    .route("/calls", callsRoutes(container.calls, auth))
+    .route("/kahaani", kahaaniRoutes(container.kahaani));
   app.route("/api/v1", api);
   app.route("/media", mediaRoutes(container.storage));
   if (options.webDir) serveWebApp(app, options.webDir);
@@ -70,6 +73,11 @@ function limitPaidRoutes(app: Hono) {
   app.post("/api/v1/parents/:id/book", limitPerVisitor("book", 10, HOUR));
   app.post("/api/v1/parents/:id/stories/photo", limitPerVisitor("photo", 10, HOUR));
   app.post("/api/v1/me/voice", limitPerVisitor("voice", 5, HOUR));
+  app.post("/api/v1/parents/:id/kahaani", limitPerVisitor("kahaani-link", 10, HOUR));
+  app.get("/api/v1/kahaani/:token", limitPerVisitor("kahaani-invite", 60, HOUR));
+  // Each voice session is billed per minute, so starting one is the tightest limit.
+  app.get("/api/v1/kahaani/:token/agent/*", limitPerVisitor("kahaani-session", 6, HOUR));
+  app.post("/api/v1/kahaani/:token/finish", limitPerVisitor("kahaani-finish", 10, HOUR));
 }
 
 /**

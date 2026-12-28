@@ -8,6 +8,7 @@ import type {
   SpeechToText,
   StoryDictator,
   StoryExtractor,
+  VoiceAgent,
 } from "../ports/conversation.js";
 import type { BlobStorage, SpeechSynthesizer, Translator, VoiceCloner } from "../ports/language.js";
 import { FallbackTranslator } from "./composite/fallback-translator.js";
@@ -19,6 +20,7 @@ import {
   FakeSpeechToText,
   FakeStoryDictator,
   FakeStoryExtractor,
+  FakeVoiceAgent,
   UnavailableBookTranslator,
   UnavailableCheckInJudge,
   UnavailableDocumentReader,
@@ -26,6 +28,7 @@ import {
   UnavailableSpeechToText,
   UnavailableStoryDictator,
   UnavailableStoryExtractor,
+  UnavailableVoiceAgent,
 } from "./fakes/conversation.js";
 import { FakeSpeechSynthesizer, FakeTranslator, FakeVoiceCloner } from "./fakes/language.js";
 import { UnavailableSpeechSynthesizer, UnavailableTranslator, UnavailableVoiceCloner } from "./fakes/unavailable.js";
@@ -39,6 +42,7 @@ import { SarvamStoryDictator } from "./sarvam/story-dictator.js";
 import { SarvamStoryExtractor } from "./sarvam/story-extractor.js";
 import { TokenFactoryEmbedder } from "./sarvam/token-factory-embedder.js";
 import { SarvamTranslator } from "./sarvam/translator.js";
+import { SarvamVoiceAgent } from "./sarvam/voice-agent.js";
 import { SarvamVoiceCloner } from "./sarvam/voice-cloner.js";
 import { LocalDiskStorage, MemoryStorage } from "./storage/local-disk.js";
 
@@ -57,6 +61,7 @@ export type LanguageProviders = {
   bookTranslator: BookTranslator;
   voiceCloner: VoiceCloner;
   documentReader: DocumentReader;
+  voiceAgent: VoiceAgent;
   storage: BlobStorage;
 };
 
@@ -75,6 +80,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       bookTranslator: new FakeBookTranslator(),
       voiceCloner: new FakeVoiceCloner(),
       documentReader: new FakeDocumentReader(),
+      voiceAgent: new FakeVoiceAgent(),
       storage: new MemoryStorage(),
     };
   }
@@ -94,6 +100,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
       bookTranslator: new UnavailableBookTranslator(),
       voiceCloner: new UnavailableVoiceCloner(),
       documentReader: new UnavailableDocumentReader(),
+      voiceAgent: createVoiceAgent(env),
       storage,
     };
   }
@@ -112,6 +119,7 @@ export function createLanguageProviders(env: Env): LanguageProviders {
     bookTranslator: new SarvamDocumentTranslator(client),
     voiceCloner: new SarvamVoiceCloner(client),
     documentReader: new SarvamDocumentReader(client),
+    voiceAgent: createVoiceAgent(env),
     storage,
   };
 }
@@ -125,4 +133,14 @@ function createSarvamTranslator(client: SarvamAIClient, main: Env["TRANSLATOR"])
     return new FallbackTranslator([mayura, sarvam105b]);
   }
   return new FallbackTranslator([sarvam105b, mayura]);
+}
+
+/** The Kahaani Call agent has its own key from the Samvaad dashboard, separate from SARVAM_API_KEY. */
+function createVoiceAgent(env: Env): VoiceAgent {
+  const apiKey = env.SARVAM_VOICE_AGENT_API_KEY;
+  const orgId = env.SARVAM_VOICE_AGENT_ORG_ID;
+  const workspaceId = env.SARVAM_VOICE_AGENT_WORKSPACE_ID;
+  const appId = env.SARVAM_VOICE_AGENT_APP_ID;
+  if (!apiKey || !orgId || !workspaceId || !appId) return new UnavailableVoiceAgent();
+  return new SarvamVoiceAgent(apiKey, { orgId, workspaceId, appId });
 }

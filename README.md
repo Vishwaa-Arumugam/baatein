@@ -80,7 +80,7 @@ Nagging ("You haven't called Amma in 9 days!") adds guilt and leaves the belief 
 | Idea | Evidence | Where it shows up in Baatein |
 | --- | --- | --- |
 | **Go deeper gradually.** Closeness grows when questions escalate step by step, not when you jump to the big ones. | The "36 questions" study ([Aron et al. 1997](https://doi.org/10.1177/0146167297234003)); StoryCorps' [Great Questions](https://storycorps.org/participate/great-questions/) | The question ladder: Everyday → Memory → Meaning → Legacy |
-| **Ask elders about their lives.** Life review and reminiscence reduce depression in older adults. | Meta-analysis of 128 studies, depression g≈0.57 ([Pinquart & Forstmeier 2012](https://doi.org/10.1080/13607863.2011.651434)) | Levels 2–4, and the planned Kahaani Call |
+| **Ask elders about their lives.** Life review and reminiscence reduce depression in older adults. | Meta-analysis of 128 studies, depression g≈0.57 ([Pinquart & Forstmeier 2012](https://doi.org/10.1080/13607863.2011.651434)) | Levels 2–4, and the Kahaani Call |
 | **Short, warm phone calls matter.** Briefly trained young volunteers calling older adults for 4 weeks reduced their loneliness, depression and anxiety. | RCT, n=240 ([Kahlon et al. 2021, *JAMA Psychiatry*](https://doi.org/10.1001/jamapsychiatry.2021.0113)) | The whole product. The call is the intervention. |
 | **Knowing family stories is good for the next generation.** | "Do You Know?" scores correlate with children's self-esteem and resilience (correlational) ([Duke et al. 2008](https://doi.org/10.1037/0033-3204.45.2.268)) | Stories kept from every call, and the Family Book |
 | **Tie it to a moment.** If-then plans ("after Sunday breakfast, I call Amma") make follow-through much more likely. | d≈0.65 ([Gollwitzer & Sheeran 2006](https://doi.org/10.1016/S0065-2601%2806%2938002-1)) | The weekly call slot for each person |
@@ -114,7 +114,7 @@ Teachers call this **scaffolding and fading**: give a lot of support at first, t
 | **How to say it** | Full translation into her language, read aloud. | You hear it **in your own voice** (Content Studio voice cloning, with your consent), so the next step is just saying it yourself. *(built)* Translation becomes a fallback, not a script. *(planned)* |
 | **The forecast** | You guess before every call, and see the gap. | Once your last 3 guesses were within a point of reality, Baatein stops asking: *"No need to guess any more."* The belief is fixed, so there's nothing left to correct. *(built)* |
 | **The reminder** | A weekly slot, plus an optional Sunday email from a Sarvam Cowork agent. | The ritual is a habit; you switch the agent off. *(built as a Cowork agent, see [docs/cowork](docs/cowork/sunday-ritual-agent.md))* |
-| **Kahaani Call** (AI calls the parent) | Only to collect a story and **hand it back to you**: "Amma just talked about her first train journey. Call her." | Fewer AI calls as your own calls grow. It never pretends to be you. *(planned)* |
+| **Kahaani Call** (Amma talks to a Sarvam Voice Agent) | Only to collect a story and **hand it back to you**: "Amma just told Baatein a story. Ask her: … *Call Amma now*." | Fewer Kahaani Calls as your own calls grow. It never pretends to be you. *(built, see [docs/voice-agents](docs/voice-agents/kahaani-agent.md))* |
 
 How we'll measure it:
 - **The number that matters is human call minutes per week,** not time spent in the app and not AI minutes.
@@ -135,11 +135,12 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 
 - **The call is yours.** Baatein never joins or records your phone calls. The only recording is the voice note *you* choose to make afterwards.
 - **Voice notes stay private.** They're stored only to be transcribed, and never served back out of the server.
-- **For the planned Kahaani Call:**
-  - It says it's an AI in its first sentence.
-  - It never pretends to be the child.
-  - It asks for consent on the first call and stops whenever the parent says so.
-  - It only shares a story with the family once the parent has approved it.
+- **For the Kahaani Call:**
+  - It introduces itself as Baatein in its first sentence, and says who asked it to listen.
+  - It never pretends to be the child, and never calls anyone: the parent chooses to open the link and tap.
+  - It asks if now is a good time, and the parent can end the call at any moment.
+  - It never asks for bank details, OTPs or addresses, and gives no medical or money advice.
+  - The story goes only to the child who sent the link, in their Family Book.
 - **No medical advice,** and no voice cloning of people who have died.
 - **Data stays in India.** Sarvam's models run in India.
 
@@ -155,12 +156,13 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 - **Threaded questions:** "Picked because, last time: *she cooked with her mother on a wood stove*" → *"Which dish did your mother make that you still miss?"*
 - **Family Book:** kept stories, dictated stories and **photos of her handwriting** (a recipe, an old letter, read by Document AI), made into one book and translated into her language.
 - **Your own voice:** with consent, the question in her language plays in your cloned voice. Delete it any time.
+- **Kahaani Call:** send Amma a link on WhatsApp. She taps one big button and tells a story to a Sarvam Voice Agent, in her language, in her phone's browser (no app, no phone number needed). The story lands in her Family Book and comes back to you with something to ask, and a **Call Amma now** button.
 
 ## What's next
 
 | | |
 | --- | --- |
-| **Kahaani Call** (Sarvam Voice Agents) | A weekly AI call to the parent in their language, walking through their life story. It ends every call by handing a story back to you, with "call her now". |
+| **Kahaani Call by phone** | The same agent on a real phone call (Samvaad outbound on a rented number), for parents who don't use links. |
 | **Appreciation echo** | With permission, the next Kahaani Call asks Amma how your call felt. Her answer ("romba santhosham") comes back to you, which closes the "she won't care" gap. |
 | **More fading** | Write your own questions once you've climbed the ladder; translation as a fallback rather than a script. |
 | **Live link and demo video** | On the last day. |
@@ -179,7 +181,7 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 | **Saaras v4** (`saaras:v4`) | Transcribing the after-call voice note (codemix mode, language auto-detected) | Live |
 | **Bulbul v4** (`bulbul:v4-flash`) | Reading the question aloud, one voice per language | Live |
 | **Mayura** (`mayura:v1`) | Backup translator if Sarvam 105B is unavailable | Live |
-| **Voice Agents (Samvaad)** | The Kahaani Call | Planned |
+| **Voice Agents (Samvaad)** (`@sarvam/voice-agents-sdk`) | The Kahaani Call: Amma talks to a Samvaad agent in her language from a link (web channel). The server keeps the key, hands the SDK a signed session URL, then turns Samvaad's transcript into a Family Book story and a follow-up ([setup](docs/voice-agents/kahaani-agent.md)) | Live |
 
 
 ## Languages
@@ -275,6 +277,10 @@ All routes are under `/api/v1` unless noted, and need `Authorization: Bearer <to
 | POST | `/parents/:id/stories/photo` | Multipart `photo` → a page read word for word by Document AI (Parse) |
 | GET, POST | `/parents/:id/book` | The latest Family Book, or make a new one (translated by Document AI in the background) |
 | POST, DELETE | `/me/voice` | Save (multipart `voiceNote` + `consent=true`) or delete your own voice |
+| GET, POST | `/parents/:id/kahaani` | The latest Kahaani Call and the story it brought back, or make a new link |
+| GET | `/kahaani/:token` | For the parent (no login): the invite in their language, and which agent to talk to |
+| GET | `/kahaani/:token/agent/…/url` | The Sarvam SDK's signed session URL, fetched with the key on the server |
+| POST | `/kahaani/:token/finish` | `{ interactionId, lines? }` → the story and follow-up, from Samvaad's transcript |
 
 Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 - **400:** bad input, with a message for each field.
@@ -289,4 +295,5 @@ Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 | 25 Dec | App and server set up, profiles and parents, the question ladder, translation with Sarvam 105B and Mayura, voice with Bulbul |
 | 25 Dec (evening) | Forecast → call → check-in → reveal, voice notes with Saaras, story notes with Sarvam 105B |
 | 26 Dec | Fading (no more guessing once calibrated), Sarvam Prism, Token Factory threaded questions, Dictate + Document AI Family Book, Content Studio own voice, Cowork Sunday agent |
-| 27–29 Dec | Kahaani Call, appreciation echo, live link, demo video |
+| 27 Dec | Document AI photo pages, a Render Blueprint for the live link, the demo video |
+| 28 Dec | Kahaani Call with Sarvam Voice Agents |

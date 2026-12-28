@@ -15,6 +15,8 @@ export type StoryInput = {
   question: string | null;
   /** The language the user reads in; the story and follow-up are written in it. */
   replyLanguage: LanguageCode;
+  /** "kahaani": the transcript is the parent talking with Baatein's story agent, not the user's own note. */
+  source?: "voice-note" | "kahaani";
 };
 
 export type StoryNotes = { story: string | null; followUp: string | null };
@@ -57,4 +59,17 @@ export type UploadedFile = { data: Uint8Array; fileName: string; contentType: st
 /** Sarvam Document AI (Parse, Sarvam Vision): reads a photo of a page, printed or handwritten. */
 export interface DocumentReader {
   read(page: UploadedFile, language: LanguageCode): Promise<string>;
+}
+
+/** Which Samvaad agent the browser talks to. These IDs aren't secret; the API key is. */
+export type VoiceAgentIds = { orgId: string; workspaceId: string; appId: string };
+export type AgentLine = { speaker: "agent" | "parent"; text: string };
+
+/** Sarvam Voice Agents (Samvaad): a live voice conversation, run by an agent built in the Samvaad dashboard. */
+export interface VoiceAgent {
+  ids(): VoiceAgentIds;
+  /** A single-use, signed WebSocket URL for one session. `query` is passed through from the SDK. */
+  signedUrl(query: Record<string, string | undefined>): Promise<unknown>;
+  /** Turn-by-turn transcript of a finished session; empty if it isn't ready yet. */
+  transcript(interactionId: string): Promise<AgentLine[]>;
 }

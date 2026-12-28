@@ -45,12 +45,16 @@ export class SarvamStoryExtractor implements StoryExtractor {
 function systemPrompt(input: StoryInput): string {
   const lines = [
     "You help people remember their phone calls with their parents and grandparents.",
-    `The user just called ${input.parentName} (their ${input.relation}) and recorded a short voice note about how it went.`,
   ];
+  if (input.source === "kahaani") {
+    lines.push(`${input.parentName} (the user's ${input.relation}) just told a story to Baatein's listening agent on a voice call. Here is the transcript.`);
+  } else {
+    lines.push(`The user just called ${input.parentName} (their ${input.relation}) and recorded a short voice note about how it went.`);
+  }
   if (input.question) lines.push(`They planned to ask: "${input.question}"`);
   lines.push(
-    "From the voice note, write two things:",
-    `- story: one or two warm sentences about what ${input.parentName} shared, a memory, a detail or a feeling. Use only what the note says; never invent. Null if nothing was shared.`,
+    "From it, write two things:",
+    `- story: one or two warm sentences about what ${input.parentName} shared, a memory, a detail or a feeling. Use only what was said; never invent. Null if nothing was shared.`,
     `- followUp: one short, natural question the user could ask ${input.parentName} next time, building on what was said. Null if there's nothing to build on.`,
     `Write both in ${languageName(input.replyLanguage)}, simply and kindly, as if talking to the user. No advice, no judgement.`,
   );

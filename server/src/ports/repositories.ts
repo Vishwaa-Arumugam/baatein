@@ -4,6 +4,7 @@ import type {
   Call,
   CallDebrief,
   FamilyBook,
+  KahaaniCall,
   NewFamilyBook,
   NewCall,
   NewStory,
@@ -69,6 +70,7 @@ export interface CallsRepository {
 
 export interface StoriesRepository {
   create(story: NewStory): Promise<Story>;
+  findById(id: string): Promise<Story | null>;
   /** Newest first. */
   listForParent(parentId: string): Promise<Story[]>;
 }
@@ -78,4 +80,15 @@ export interface FamilyBooksRepository {
   latestForParent(parentId: string): Promise<FamilyBook | null>;
   markReady(id: string, translatedKey: string | null): Promise<void>;
   markFailed(id: string, error: string): Promise<void>;
+}
+
+/** A Kahaani link with the parent it's for and the user who made it. */
+export type KahaaniWithFamily = { kahaani: KahaaniCall; parent: Parent; user: User };
+
+export interface KahaaniRepository {
+  create(parentId: string, tokenHash: string): Promise<KahaaniCall>;
+  findByTokenHash(tokenHash: string): Promise<KahaaniWithFamily | null>;
+  latestForParent(parentId: string): Promise<KahaaniCall | null>;
+  /** Marks it done only if it's still waiting; returns null if it was already finished. */
+  finish(id: string, result: { interactionId: string; storyId: string | null; followUp: string | null }): Promise<KahaaniCall | null>;
 }

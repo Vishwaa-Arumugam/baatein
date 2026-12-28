@@ -10,6 +10,7 @@ export function StoryCard({ story }: { story: StoryDto }) {
   let source = "From a call";
   if (story.source === "dictated") source = "Told by you";
   if (story.source === "photo") source = "From a photo";
+  if (story.source === "kahaani") source = "From a Kahaani Call";
 
   return (
     <Card style={styles.card}>
