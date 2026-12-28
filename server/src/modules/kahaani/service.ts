@@ -122,11 +122,14 @@ export class KahaaniService {
     return found;
   }
 
-  /** Samvaad's own transcript if it's ready; otherwise the one the browser heard live. */
+  /**
+   * Samvaad's own transcript if it's ready; otherwise the one the browser heard live.
+   * Right after a call, Samvaad's copy can have the agent's lines but not yet the parent's.
+   */
   private async transcript(input: FinishKahaaniInput): Promise<AgentLine[]> {
     try {
       const lines = await this.agent.transcript(input.interactionId);
-      if (lines.length > 0) return lines;
+      if (parentSpoke(lines)) return lines;
     } catch (e) {
       console.warn(`Kahaani transcript from Samvaad failed, using the live one: ${(e as Error).message}`);
     }
@@ -134,8 +137,7 @@ export class KahaaniService {
   }
 
   private async storyFrom(lines: AgentLine[], user: User, parent: Parent) {
-    const parentSpoke = lines.some((line) => line.speaker === "parent" && line.text.trim() !== "");
-    if (!parentSpoke) return { story: null, followUp: null };
+    if (!parentSpoke(lines)) return { story: null, followUp: null };
 
     const transcript = lines
       .map((line) => {
@@ -174,6 +176,10 @@ export class KahaaniService {
       return text;
     }
   }
+}
+
+function parentSpoke(lines: AgentLine[]): boolean {
+  return lines.some((line) => line.speaker === "parent" && line.text.trim() !== "");
 }
 
 function alreadyTold() {

@@ -4,7 +4,8 @@ import { ProviderUnavailableError } from "../../ports/language.js";
 // Sarvam Voice Agents (Samvaad). The browser SDK (@sarvam/voice-agents-sdk) asks for a signed
 // WebSocket URL before every session; we fetch it here so the API key never reaches the browser.
 const RUNTIME_URL = "https://apps.sarvam.ai/api/app-runtime";
-const ANALYTICS_URL = "https://apps.sarvam.ai/api/scheduling/analytics/v1";
+// Not under /api/scheduling like the OpenAPI spec's server URL suggests; this is where it really answers.
+const ANALYTICS_URL = "https://apps.sarvam.ai/api/analytics/v1";
 
 // Only these query fields from the SDK are passed on to Sarvam.
 const SIGNED_URL_PARAMS = ["interaction_type", "version", "user_identifier", "user_identifier_type"];
@@ -37,7 +38,8 @@ export class SarvamVoiceAgent implements VoiceAgent {
 
   async transcript(interactionId: string): Promise<AgentLine[]> {
     const { orgId, workspaceId, appId } = this.agent;
-    const url = `${ANALYTICS_URL}/${orgId}/${workspaceId}/${appId}/transcripts/${interactionId}`;
+    // IDs look like "20261228/98831160-19:22:26-aw167e9e"; Sarvam accepts the slash encoded as %2F.
+    const url = `${ANALYTICS_URL}/${orgId}/${workspaceId}/${appId}/transcripts/${encodeURIComponent(interactionId)}`;
 
     console.log(`[sarvam] voice agents: transcript ${interactionId}`);
     const response = await fetch(url, { headers: { "X-API-Key": this.apiKey } });

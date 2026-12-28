@@ -62,7 +62,8 @@ async function setUp() {
   return { token: user.token, base, link };
 }
 
-const interactionId = "20261228/9f1c2a7e-4b3d-4e8a-a1f0-6c2d9b7e5a14";
+// The shape Samvaad really sends, colons and all.
+const interactionId = "20261228/98831160-19:22:26-aw167e9e";
 
 describe("Kahaani Call", () => {
   it("gives Amma a page in Tamil, and only ever starts sessions on our own agent", async () => {
@@ -100,6 +101,21 @@ describe("Kahaani Call", () => {
     expect((await app.request(`/api/v1${link}/agent/orgs/a/workspaces/b/apps/c/url`)).status).toBe(400);
     await finish(link, { interactionId });
     expect(storyExtractor.calls).toHaveLength(1);
+  });
+
+  it("uses the live transcript while Samvaad's copy is still missing Amma's words", async () => {
+    const { link } = await setUp();
+    agent.lines = [{ speaker: "agent", text: "Vanakkam Amma!" }];
+
+    await finish(link, {
+      interactionId,
+      lines: [
+        { speaker: "agent", text: "Vanakkam Amma!" },
+        { speaker: "parent", text: "Thatha carried me across the river in the big flood." },
+      ],
+    });
+
+    expect(storyExtractor.calls[0]?.transcript).toContain("Amma: Thatha carried me across the river");
   });
 
   it("falls back to the live transcript, and keeps nothing if Amma never spoke", async () => {

@@ -1,6 +1,12 @@
 import type { KahaaniInviteDto } from "@baatein/contracts";
 import { Ionicons } from "@expo/vector-icons";
-import { AgentState, BrowserAudioInterface, ConversationAgent, InteractionType } from "@sarvam/voice-agents-sdk/browser";
+import {
+  AgentState,
+  BrowserAudioInterface,
+  ConversationAgent,
+  InteractionType,
+  type InteractionConfig,
+} from "@sarvam/voice-agents-sdk/browser";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { API_URL } from "../../../shared/api/baseUrl";
@@ -10,6 +16,9 @@ import { ErrorNote } from "../../../shared/ui/ErrorNote";
 import { useFinishKahaani } from "../api";
 
 type Line = { speaker: "agent" | "parent"; text: string };
+
+// If the agent hasn't started listening or speaking by then, something is stuck.
+const CONNECT_TIMEOUT_MS = 15_000;
 type Phase = "ready" | "talking" | "saving" | "done";
 type Props = { token: string; invite: KahaaniInviteDto };
 
@@ -35,6 +44,11 @@ export function KahaaniTalk({ token, invite }: Props) {
 
   async function start() {
     setError(null);
+    // Browsers only allow the microphone on https (or localhost). Without it the SDK just hangs.
+    if (!canUseMicrophone()) {
+      setError("This link needs https to use the microphone. Please open the https link.");
+      return;
+    }
     finishedRef.current = false;
     linesRef.current = [];
     setLines([]);
@@ -51,6 +65,8 @@ export function KahaaniTalk({ token, invite }: Props) {
         interaction_type: InteractionType.CALL,
         input_sample_rate: 16000,
         output_sample_rate: 16000,
+        // Start listening in their language, not the agent's default.
+        initial_language_name: invite.agent.languageName as InteractionConfig["initial_language_name"],
         initial_bot_message: invite.greeting,
         agent_variables: {
           parent_name: invite.parentName,
@@ -59,7 +75,10 @@ export function KahaaniTalk({ token, invite }: Props) {
         },
       },
       audioInterface: new BrowserAudioInterface(16000),
-      stateCallback: setAgentState,
+      stateCallback: (state) => {
+        setAgentState(state);
+        if (state === AgentState.ERROR) void giveUp("The call dropped. Please tap to try again.");
+      },
       transcriptCallback: async (message) => {
         let speaker: Line["speaker"] = "agent";
         if (message.role === "user") speaker = "parent";
@@ -80,7 +99,25 @@ export function KahaaniTalk({ token, invite }: Props) {
       agentRef.current = null;
       setPhase("ready");
       setError(micOrNetworkError(e));
+      return;
     }
+
+    setTimeout(() => {
+      const state = agent.getState();
+      const live = state === AgentState.LISTENING || state === AgentState.SPEAKING;
+      if (agentRef.current === agent && !live) void giveUp("Couldn't connect. Please check the microphone and tap again.");
+    }, CONNECT_TIMEOUT_MS);
+  }
+
+  /** Ends a session that never really started, so she can simply tap again. */
+  async function giveUp(message: string) {
+    const agent = agentRef.current;
+    if (!agent || agent.getInteractionId()) return;
+    finishedRef.current = true;
+    agentRef.current = null;
+    await agent.stop().catch(() => {});
+    setPhase("ready");
+    setError(message);
   }
 
   async function stop() {
@@ -183,6 +220,11 @@ function LiveTranscript({ lines, parentName }: { lines: Line[]; parentName: stri
       })}
     </View>
   );
+}
+
+function canUseMicrophone(): boolean {
+  if (typeof window === "undefined" || !window.isSecureContext) return false;
+  return Boolean(navigator.mediaDevices?.getUserMedia);
 }
 
 function firstPhase(invite: KahaaniInviteDto): Phase {

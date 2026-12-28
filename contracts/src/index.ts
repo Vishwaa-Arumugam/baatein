@@ -330,8 +330,8 @@ export type KahaaniInviteDto = {
 };
 
 export const finishKahaaniInput = z.object({
-  // Samvaad interaction IDs look like "20261228/9f1c2a7e-…".
-  interactionId: z.string().regex(/^\d{8}\/[\w-]+$/, "Not a Samvaad interaction ID"),
+  // Samvaad interaction IDs look like "20261228/98831160-19:22:26-aw167e9e".
+  interactionId: z.string().max(200).regex(/^\d{8}\/[\w:.-]+$/, "Not a Samvaad interaction ID"),
   // The live transcript from the browser, used if Samvaad's copy isn't ready yet.
   lines: z
     .array(z.object({ speaker: z.enum(["agent", "parent"]), text: z.string().max(2000) }))

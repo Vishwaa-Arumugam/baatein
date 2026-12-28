@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { API_URL } from "../../../shared/api/baseUrl";
 import { colors, fonts, radius, space } from "../../../shared/theme";
@@ -38,7 +38,7 @@ export function KahaaniCard({ parentId, name }: Props) {
   }, [done, parentId, queryClient]);
 
   function makeLink() {
-    make.mutate(undefined, { onSuccess: (made) => setLink(`${API_URL}${made.link}`) });
+    make.mutate(undefined, { onSuccess: (made) => setLink(`${linkOrigin()}${made.link}`) });
   }
 
   return (
@@ -62,6 +62,15 @@ export function KahaaniCard({ parentId, name }: Props) {
       {showingLink ? null : <Button title={makeTitle} kind={makeKind} onPress={makeLink} loading={make.isPending} />}
     </Card>
   );
+}
+
+/**
+ * The web app's own address when it's open in a browser: on the live site that's the https link,
+ * and on a laptop it's localhost. Both let the browser use the microphone; a plain http LAN address doesn't.
+ */
+function linkOrigin(): string {
+  if (Platform.OS === "web" && typeof window !== "undefined") return window.location.origin;
+  return API_URL;
 }
 
 function SendLink({ name, link }: { name: string; link: string }) {
