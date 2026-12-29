@@ -13,8 +13,9 @@ The agent only listens and hands the story back. It never calls anyone, never pr
 - The browser uses the official Web SDK, [`@sarvam/voice-agents-sdk`](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) (`ConversationAgent` + `BrowserAudioInterface`), in [KahaaniTalk.web.tsx](../../app/src/features/kahaani/components/KahaaniTalk.web.tsx).
 - The SDK's `baseUrl` points at the Baatein server, which fetches the signed, single-use session URL with the Voice Agents API key ([voice-agent.ts](../../server/src/adapters/sarvam/voice-agent.ts)). The key never reaches the browser, and the server ignores any agent ID the browser sends.
 - Each session gets `initial_bot_message` (a greeting translated into the parent's language), `initial_language_name` (the parent's language) and `agent_variables` (`parent_name`, `child_name`, `parent_language`).
-- **Appreciation echo:** if the user called this parent in the last 14 days, the greeting ends with *"But first, {child} called you on Sunday. How did that call feel for you?"*. Sarvam 105B pulls her answer out of the transcript as `echo`, and the app shows it to the user. Each call is asked about once.
+- **Appreciation echo:** if the user called this parent in the last 14 days, the greeting is *"Hello Amma! I'm Baatein. {child} called you on Sunday. How did that call feel for you?"*. Sarvam 105B pulls her answer out of the transcript as `echo`, and the app shows it to the user. Each call is asked about once.
 - When the call ends, the server reads Samvaad's transcript (`GET /analytics/v1/{org}/{workspace}/{app}/transcripts/{interaction_id}`), with the browser's live transcript as a backup, and Sarvam 105B turns it into the story and a follow-up.
+- Greetings are kept short on purpose. Samvaad starts its silence timer once it has sent its speech, and the SDK doesn't report when the phone has finished playing it, so a long greeting leaves the parent less time to answer.
 - No phone number, telephony or KYC is needed: it's the web channel. Billing is Samvaad's per-minute rate (₹3.50 a minute on pay as you go), so keep the max call length short.
 
 ## Set it up (about 10 minutes)
@@ -26,7 +27,7 @@ The agent only listens and hands the story back. It never calls anyone, never pr
 5. **Variables → Input variables:** add `parent_name`, `child_name` and `parent_language`. Leave "send to LLM" on.
 6. **Greeting:** paste the greeting below (Baatein replaces it with a translated one each session).
 7. **Instruction:** paste the instruction below.
-8. **Settings:** max call length **5 minutes**; interruptions on.
+8. **Settings:** max call length **5 minutes**; interruptions on. Raise the **silence nudge** wait as high as it goes (10–15 seconds). With the default, the agent says "are you still there?" about 6 seconds after it stops talking and then hangs up, which is too quick for an elderly parent who's thinking about her answer.
 9. **Commit** a version. The SDK only connects to committed versions.
 10. From the agent's **···** menu, **Copy agent ID**. Find your **org ID** and **workspace ID** under **Deploy → Deploy with code**. Create an API key under **Settings → API Key**.
 11. Put them in `server/.env` (and in Render's environment, for the live link):

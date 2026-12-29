@@ -139,15 +139,20 @@ export class KahaaniService {
     return last;
   }
 
+  /**
+   * Kept short on purpose: Samvaad starts its silence timer when it has sent the greeting, not when
+   * the phone has finished playing it, so a long greeting can get "are you still there?" before she answers.
+   * The page above the button already explains who Baatein is.
+   */
   private async greetingFor(kahaani: KahaaniCall, parent: Parent, user: User): Promise<string> {
-    const hello = `Hello ${parent.name}! I'm Baatein. ${user.name} asked me to listen to one of your stories and pass it on to them.`;
-    if (!kahaani.echoCallId) return `${hello} Do you have a few minutes to talk?`;
+    const hello = `Hello ${parent.name}! I'm Baatein.`;
+    if (!kahaani.echoCallId) return `${hello} ${user.name} would love to hear one of your stories. Shall we begin?`;
 
     const debriefed = await this.calls.listDebriefed(parent.id);
     const call = debriefed.find((c) => c.id === kahaani.echoCallId);
     let when = "recently";
     if (call) when = `on ${weekday(call.createdAt)}`;
-    return `${hello} But first, ${user.name} called you ${when}. How did that call feel for you?`;
+    return `${hello} ${user.name} called you ${when}. How did that call feel for you?`;
   }
 
   private async findByToken(token: string): Promise<KahaaniWithFamily> {
