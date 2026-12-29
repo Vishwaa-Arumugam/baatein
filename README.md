@@ -63,7 +63,7 @@ A run of careful experiments, most of them preregistered, has looked at exactly 
 | What we believe | What the research found | Source |
 | --- | --- | --- |
 | "A call will be awkward; a text is safer." | Voice builds stronger bonds than text, with **no** more awkwardness. People still expect voice to be worse, and pick text. | [Kumar & Epley 2021, *J. Exp. Psychology: General*](https://doi.org/10.1037/xge0000962) |
-| "She won't care that much that I called." | People **underestimate how much others appreciate being reached out to**, and the gap is bigger the more distant the tie. | [Liu, Rim, Min & Min 2023, *JPSP*](https://doi.org/10.1037/pspi0000402) |
+| "She won't care that much that I called." | People **underestimate how much others appreciate being reached out to**, and the gap is bigger the more distant the tie. *Baatein's appreciation echo lets you hear it from her.* | [Liu, Rim, Min & Min 2023, *JPSP*](https://doi.org/10.1037/pspi0000402) |
 | "Deep questions will be uncomfortable." | Deep conversations feel less awkward and more connecting than predicted, so people stay "overly shallow". | [Kardas, Kumar & Epley 2022, *JPSP*](https://doi.org/10.1037/pspa0000281) |
 | "They probably don't enjoy talking to me." | People underestimate how much others like them after a conversation (the "liking gap"). | [Boothby et al. 2018, *Psychological Science*](https://doi.org/10.1177/0956797618783714) |
 
@@ -157,13 +157,13 @@ The idea has been validated abroad: [Allo](https://allo.care) in the UK and [Sto
 - **Family Book:** kept stories, dictated stories and **photos of her handwriting** (a recipe, an old letter, read by Document AI), made into one book and translated into her language.
 - **Your own voice:** with consent, the question in her language plays in your cloned voice. Delete it any time.
 - **Kahaani Call:** send Amma a link on WhatsApp. She taps one big button and tells a story to a Sarvam Voice Agent, in her language, in her phone's browser (no app, no phone number needed). The story lands in her Family Book and comes back to you with something to ask, and a **Call Amma now** button.
+- **Appreciation echo:** if you called Amma in the last two weeks, the Kahaani agent's first question is *"Vishwaa called you on Sunday. How did that call feel for you?"* Her answer comes back to you in her words ("romba santhosham, he asked about my school days"), next to your guess that she wouldn't care much. It's asked once per call, never twice.
 
 ## What's next
 
 | | |
 | --- | --- |
 | **Kahaani Call by phone** | The same agent on a real phone call (Samvaad outbound on a rented number), for parents who don't use links. |
-| **Appreciation echo** | With permission, the next Kahaani Call asks Amma how your call felt. Her answer ("romba santhosham") comes back to you, which closes the "she won't care" gap. |
 | **More fading** | Write your own questions once you've climbed the ladder; translation as a fallback rather than a script. |
 | **Live link and demo video** | On the last day. |
 
@@ -297,3 +297,4 @@ Errors always look like `{ "error": { "code", "message", "fields"? } }`:
 | 26 Dec | Fading (no more guessing once calibrated), Sarvam Prism, Token Factory threaded questions, Dictate + Document AI Family Book, Content Studio own voice, Cowork Sunday agent |
 | 27 Dec | Document AI photo pages, a Render Blueprint for the live link, the demo video |
 | 28 Dec | Kahaani Call with Sarvam Voice Agents |
+| 29 Dec | Appreciation echo: the agent asks Amma how your last call felt, and her answer comes back to you; demo video with a live Voice Agent call |

@@ -39,9 +39,12 @@ export class FakeStoryExtractor implements StoryExtractor {
 
   async extract(input: StoryInput): Promise<StoryNotes> {
     this.calls.push(input);
+    let echo: string | null = null;
+    if (input.echoFor) echo = `${input.parentName} loved that ${input.echoFor} called.`;
     return {
       story: `${input.parentName} shared: ${input.transcript}`,
       followUp: `Ask ${input.parentName} more about it next time.`,
+      echo,
     };
   }
 }

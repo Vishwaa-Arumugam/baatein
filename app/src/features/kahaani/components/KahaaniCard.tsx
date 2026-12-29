@@ -1,3 +1,4 @@
+import type { KahaaniDto } from "@baatein/contracts";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
@@ -44,11 +45,14 @@ export function KahaaniCard({ parentId, name }: Props) {
   return (
     <Card style={styles.card}>
       <AppText style={styles.eyebrow}>KAHAANI CALL</AppText>
-      {done ? <StoryBack parentId={parentId} name={name} story={latest.story?.text ?? null} followUp={latest.followUp} /> : null}
+      {done ? <StoryBack parentId={parentId} name={name} kahaani={latest} /> : null}
 
       {showingLink ? <SendLink name={name} link={link} /> : null}
       {latest?.status === "waiting" && !link ? (
         <AppText variant="caption">Waiting for {name} to open the link and tell a story…</AppText>
+      ) : null}
+      {latest?.status === "waiting" && latest.askedAboutLastCall ? (
+        <AppText variant="caption">Baatein will first ask {name} how your last call felt.</AppText>
       ) : null}
 
       {!latest ? (
@@ -87,17 +91,25 @@ function SendLink({ name, link }: { name: string; link: string }) {
   );
 }
 
-type StoryBackProps = { parentId: string; name: string; story: string | null; followUp: string | null };
+type StoryBackProps = { parentId: string; name: string; kahaani: KahaaniDto };
 
-/** The hand-back: the story, and a nudge to call. */
-function StoryBack({ parentId, name, story, followUp }: StoryBackProps) {
-  if (!story) {
+/** The hand-back: how your last call felt to them, the story, and a nudge to call. */
+function StoryBack({ parentId, name, kahaani }: StoryBackProps) {
+  const story = kahaani.story?.text ?? null;
+  const followUp = kahaani.followUp;
+
+  if (!story && !kahaani.echo) {
     return <AppText variant="caption">{name} opened the link, but didn't tell a story this time. Try again another day.</AppText>;
   }
   return (
     <View style={{ gap: space.sm }}>
-      <AppText variant="heading">{name} just told Baatein a story</AppText>
-      <AppText style={styles.story}>{story}</AppText>
+      {kahaani.echo ? <Echo name={name} echo={kahaani.echo} /> : null}
+      {story ? (
+        <>
+          <AppText variant="heading">{name} just told Baatein a story</AppText>
+          <AppText style={styles.story}>{story}</AppText>
+        </>
+      ) : null}
       {followUp ? (
         <View style={styles.ask}>
           <AppText variant="caption">Ask {name}:</AppText>
@@ -109,6 +121,16 @@ function StoryBack({ parentId, name, story, followUp }: StoryBackProps) {
   );
 }
 
+/** Appreciation echo: you guessed your call wouldn't matter much. Here's what they said. */
+function Echo({ name, echo }: { name: string; echo: string }) {
+  return (
+    <View style={styles.echo}>
+      <AppText variant="caption">How your last call felt to {name}</AppText>
+      <AppText style={styles.echoText}>“{echo}”</AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { gap: space.md },
   eyebrow: { fontFamily: fonts.extrabold, color: colors.coral, letterSpacing: 1.2, fontSize: 12 },
@@ -116,4 +138,6 @@ const styles = StyleSheet.create({
   story: { fontSize: 17, lineHeight: 26 },
   ask: { gap: space.xs, backgroundColor: colors.coralSoft, borderRadius: radius.md, padding: space.md },
   followUp: { fontFamily: fonts.bold, color: colors.coralDeep, fontSize: 17, lineHeight: 26 },
+  echo: { gap: space.xs, backgroundColor: colors.tealSoft, borderRadius: radius.md, padding: space.md },
+  echoText: { fontFamily: fonts.bold, color: colors.teal, fontSize: 17, lineHeight: 26 },
 });

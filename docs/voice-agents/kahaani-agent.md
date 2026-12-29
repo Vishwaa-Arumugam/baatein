@@ -12,7 +12,8 @@ The agent only listens and hands the story back. It never calls anyone, never pr
 
 - The browser uses the official Web SDK, [`@sarvam/voice-agents-sdk`](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) (`ConversationAgent` + `BrowserAudioInterface`), in [KahaaniTalk.web.tsx](../../app/src/features/kahaani/components/KahaaniTalk.web.tsx).
 - The SDK's `baseUrl` points at the Baatein server, which fetches the signed, single-use session URL with the Voice Agents API key ([voice-agent.ts](../../server/src/adapters/sarvam/voice-agent.ts)). The key never reaches the browser, and the server ignores any agent ID the browser sends.
-- Each session gets `initial_bot_message` (a greeting translated into the parent's language) and `agent_variables` (`parent_name`, `child_name`, `parent_language`).
+- Each session gets `initial_bot_message` (a greeting translated into the parent's language), `initial_language_name` (the parent's language) and `agent_variables` (`parent_name`, `child_name`, `parent_language`).
+- **Appreciation echo:** if the user called this parent in the last 14 days, the greeting ends with *"But first, {child} called you on Sunday. How did that call feel for you?"*. Sarvam 105B pulls her answer out of the transcript as `echo`, and the app shows it to the user. Each call is asked about once.
 - When the call ends, the server reads Samvaad's transcript (`GET /analytics/v1/{org}/{workspace}/{app}/transcripts/{interaction_id}`), with the browser's live transcript as a backup, and Sarvam 105B turns it into the story and a follow-up.
 - No phone number, telephony or KYC is needed: it's the web channel. Billing is Samvaad's per-minute rate (₹3.50 a minute on pay as you go), so keep the max call length short.
 
@@ -54,6 +55,7 @@ You are Baatein, a warm, patient listener. You are talking to {{parent_name}}, a
 # Objective
 Help {{parent_name}} tell ONE story from their life, so {{child_name}} can hear it and call them about it.
 1. If they say now isn't a good time, thank them warmly and end the call.
+   If your greeting asked how {{child_name}}'s recent call felt, listen to that answer first and thank them for it, warmly, in one sentence. Don't dig into it; then move on to the story.
 2. Offer two or three easy doors, and let them pick one: a festival from their childhood, their school days, how they met their spouse, their first job, a dish their mother made, a place they lived.
 3. Listen. Ask at most three gentle follow-ups about people, places, smells, sounds and feelings ("Who was with you?", "What did it look like?", "How did you feel then?"). One question at a time.
 4. Reflect back what you heard in one warm sentence, so they feel heard.

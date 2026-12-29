@@ -1,13 +1,17 @@
 import { LANGUAGES, addresseeFor, type FinishKahaaniInput, type LanguageCode } from "@baatein/contracts";
 import { randomBytes } from "node:crypto";
 import { AppError, notFound } from "../../core/errors.js";
-import type { KahaaniCall, Parent, Story, User } from "../../domain/models.js";
+import type { Call, KahaaniCall, Parent, Story, User } from "../../domain/models.js";
 import type { AgentLine, StoryExtractor, VoiceAgent, VoiceAgentIds } from "../../ports/conversation.js";
 import type { Translator } from "../../ports/language.js";
-import type { KahaaniRepository, KahaaniWithFamily } from "../../ports/repositories.js";
+import type { CallsRepository, KahaaniRepository, KahaaniWithFamily } from "../../ports/repositories.js";
 import type { ParentsService } from "../parents/service.js";
 import type { StoriesService } from "../stories/service.js";
 import { hashToken } from "../users/service.js";
+
+// Only ask about a call that's still fresh in her mind.
+const ECHO_WITHIN_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type KahaaniInvite = {
   status: KahaaniCall["status"];
@@ -28,6 +32,7 @@ export type KahaaniInvite = {
 export class KahaaniService {
   constructor(
     private readonly repo: KahaaniRepository,
+    private readonly calls: CallsRepository,
     private readonly parents: ParentsService,
     private readonly stories: StoriesService,
     private readonly agent: VoiceAgent,
@@ -41,8 +46,12 @@ export class KahaaniService {
     // Fails with "unavailable" when the agent isn't set up, before a useless link is made.
     this.agent.ids();
 
+    const echoCall = await this.callToAskAbout(parent);
+    let echoCallId: string | null = null;
+    if (echoCall) echoCallId = echoCall.id;
+
     const token = randomBytes(24).toString("base64url");
-    const kahaani = await this.repo.create(parent.id, hashToken(token));
+    const kahaani = await this.repo.create(parent.id, hashToken(token), echoCallId);
     return { kahaani, link: `/kahaani/${token}` };
   }
 
@@ -67,10 +76,7 @@ export class KahaaniService {
       parent,
       `${user.name} would love to hear one of your stories. Tap the button and just talk, in your own language. Baatein will listen and pass your story on to ${user.name}.`,
     );
-    const greeting = await this.inTheirLanguage(
-      parent,
-      `Hello ${parent.name}! I'm Baatein. ${user.name} asked me to listen to one of your stories and pass it on to them. Do you have a few minutes to talk?`,
-    );
+    const greeting = await this.inTheirLanguage(parent, await this.greetingFor(kahaani, parent, user));
     const thanks = await this.inTheirLanguage(parent, `Thank you! Your story is on its way to ${user.name}.`);
 
     return {
@@ -98,7 +104,7 @@ export class KahaaniService {
     if (kahaani.status === "done") return kahaani;
 
     const lines = await this.transcript(input);
-    const notes = await this.storyFrom(lines, user, parent);
+    const notes = await this.storyFrom(lines, user, parent, kahaani.echoCallId !== null);
 
     let storyId: string | null = null;
     if (notes.story) {
@@ -110,10 +116,38 @@ export class KahaaniService {
       interactionId: input.interactionId,
       storyId,
       followUp: notes.followUp,
+      echo: notes.echo ?? null,
     });
     // Someone else finished it at the same moment; theirs stands.
     if (!finished) return kahaani;
     return finished;
+  }
+
+  /**
+   * Appreciation echo: the user's most recent call, if it's recent and the agent hasn't already
+   * asked about it. People expect their call to matter less than it does; hearing it from her fixes that.
+   */
+  private async callToAskAbout(parent: Parent): Promise<Call | null> {
+    const debriefed = await this.calls.listDebriefed(parent.id);
+    const last = debriefed[debriefed.length - 1];
+    if (!last || !last.debriefedAt) return null;
+    if (Date.now() - last.debriefedAt.getTime() > ECHO_WITHIN_DAYS * DAY_MS) return null;
+
+    const previous = await this.repo.latestForParent(parent.id);
+    const alreadyAsked = previous?.echoCallId === last.id && previous.status === "done";
+    if (alreadyAsked) return null;
+    return last;
+  }
+
+  private async greetingFor(kahaani: KahaaniCall, parent: Parent, user: User): Promise<string> {
+    const hello = `Hello ${parent.name}! I'm Baatein. ${user.name} asked me to listen to one of your stories and pass it on to them.`;
+    if (!kahaani.echoCallId) return `${hello} Do you have a few minutes to talk?`;
+
+    const debriefed = await this.calls.listDebriefed(parent.id);
+    const call = debriefed.find((c) => c.id === kahaani.echoCallId);
+    let when = "recently";
+    if (call) when = `on ${weekday(call.createdAt)}`;
+    return `${hello} But first, ${user.name} called you ${when}. How did that call feel for you?`;
   }
 
   private async findByToken(token: string): Promise<KahaaniWithFamily> {
@@ -136,7 +170,7 @@ export class KahaaniService {
     return input.lines;
   }
 
-  private async storyFrom(lines: AgentLine[], user: User, parent: Parent) {
+  private async storyFrom(lines: AgentLine[], user: User, parent: Parent, askedAboutLastCall: boolean) {
     if (!parentSpoke(lines)) return { story: null, followUp: null };
 
     const transcript = lines
@@ -147,6 +181,9 @@ export class KahaaniService {
       })
       .join("\n");
 
+    let echoFor: string | undefined;
+    if (askedAboutLastCall) echoFor = user.name;
+
     try {
       return await this.storyExtractor.extract({
         transcript,
@@ -155,6 +192,7 @@ export class KahaaniService {
         question: null,
         replyLanguage: user.language as LanguageCode,
         source: "kahaani",
+        echoFor,
       });
     } catch (e) {
       console.warn(`Kahaani story notes failed: ${(e as Error).message}`);
@@ -176,6 +214,11 @@ export class KahaaniService {
       return text;
     }
   }
+}
+
+/** "Sunday", in India's time zone. */
+function weekday(date: Date): string {
+  return date.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
 }
 
 function parentSpoke(lines: AgentLine[]): boolean {

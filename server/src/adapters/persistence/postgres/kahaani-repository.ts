@@ -1,14 +1,14 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { KahaaniCall } from "../../../domain/models.js";
-import type { KahaaniRepository, KahaaniWithFamily } from "../../../ports/repositories.js";
+import type { KahaaniRepository, KahaaniResult, KahaaniWithFamily } from "../../../ports/repositories.js";
 import type { Db } from "./client.js";
 import { kahaaniCalls, parents, users } from "./schema.js";
 
 export class PostgresKahaaniRepository implements KahaaniRepository {
   constructor(private readonly db: Db) {}
 
-  async create(parentId: string, tokenHash: string): Promise<KahaaniCall> {
-    const [row] = await this.db.insert(kahaaniCalls).values({ parentId, tokenHash }).returning();
+  async create(parentId: string, tokenHash: string, echoCallId: string | null): Promise<KahaaniCall> {
+    const [row] = await this.db.insert(kahaaniCalls).values({ parentId, tokenHash, echoCallId }).returning();
     return row!;
   }
 
@@ -32,10 +32,7 @@ export class PostgresKahaaniRepository implements KahaaniRepository {
     return row ?? null;
   }
 
-  async finish(
-    id: string,
-    result: { interactionId: string; storyId: string | null; followUp: string | null },
-  ): Promise<KahaaniCall | null> {
+  async finish(id: string, result: KahaaniResult): Promise<KahaaniCall | null> {
     const [row] = await this.db
       .update(kahaaniCalls)
       .set({ ...result, status: "done", finishedAt: new Date() })

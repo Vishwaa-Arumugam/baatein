@@ -115,6 +115,8 @@ export type KahaaniCall = {
   interactionId: string | null;
   storyId: string | null;
   followUp: string | null;
+  echoCallId: string | null;
+  echo: string | null;
   finishedAt: Date | null;
   createdAt: Date;
 };

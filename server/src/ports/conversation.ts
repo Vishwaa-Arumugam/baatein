@@ -17,9 +17,11 @@ export type StoryInput = {
   replyLanguage: LanguageCode;
   /** "kahaani": the transcript is the parent talking with Baatein's story agent, not the user's own note. */
   source?: "voice-note" | "kahaani";
+  /** Set when the agent first asked the parent how this person's recent call felt (appreciation echo). */
+  echoFor?: string;
 };
 
-export type StoryNotes = { story: string | null; followUp: string | null };
+export type StoryNotes = { story: string | null; followUp: string | null; echo?: string | null };
 
 export interface StoryExtractor {
   extract(input: StoryInput): Promise<StoryNotes>;

@@ -11,6 +11,8 @@ export function toKahaaniDto(kahaani: KahaaniCall, story: Story | null): Kahaani
     status: kahaani.status,
     story: storyDto,
     followUp: kahaani.followUp,
+    askedAboutLastCall: kahaani.echoCallId !== null,
+    echo: kahaani.echo,
     createdAt: kahaani.createdAt.toISOString(),
     finishedAt: kahaani.finishedAt?.toISOString() ?? null,
   };

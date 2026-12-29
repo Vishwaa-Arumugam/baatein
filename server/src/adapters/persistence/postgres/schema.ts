@@ -240,6 +240,9 @@ export const kahaaniCalls = pgTable(
     storyId: uuid("story_id").references(() => stories.id, { onDelete: "set null" }),
     // "Ask her about…": the follow-up handed back to the user.
     followUp: text("follow_up"),
+    // Appreciation echo: the user's recent call the agent asks about first, and how it felt to the parent.
+    echoCallId: uuid("echo_call_id").references(() => callSessions.id, { onDelete: "set null" }),
+    echo: text("echo"),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     createdAt: timestamps.createdAt,
   },

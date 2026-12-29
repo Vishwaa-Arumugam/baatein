@@ -82,13 +82,15 @@ export interface FamilyBooksRepository {
   markFailed(id: string, error: string): Promise<void>;
 }
 
+export type KahaaniResult = { interactionId: string; storyId: string | null; followUp: string | null; echo: string | null };
+
 /** A Kahaani link with the parent it's for and the user who made it. */
 export type KahaaniWithFamily = { kahaani: KahaaniCall; parent: Parent; user: User };
 
 export interface KahaaniRepository {
-  create(parentId: string, tokenHash: string): Promise<KahaaniCall>;
+  create(parentId: string, tokenHash: string, echoCallId: string | null): Promise<KahaaniCall>;
   findByTokenHash(tokenHash: string): Promise<KahaaniWithFamily | null>;
   latestForParent(parentId: string): Promise<KahaaniCall | null>;
   /** Marks it done only if it's still waiting; returns null if it was already finished. */
-  finish(id: string, result: { interactionId: string; storyId: string | null; followUp: string | null }): Promise<KahaaniCall | null>;
+  finish(id: string, result: KahaaniResult): Promise<KahaaniCall | null>;
 }

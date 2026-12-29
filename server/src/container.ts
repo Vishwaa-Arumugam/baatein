@@ -64,6 +64,7 @@ export function createContainer(env: Env) {
 
   const kahaani = new KahaaniService(
     new PostgresKahaaniRepository(database.db),
+    callsRepo,
     parents,
     stories,
     providers.voiceAgent,

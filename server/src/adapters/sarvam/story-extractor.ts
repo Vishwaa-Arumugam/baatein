@@ -14,6 +14,13 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
+// With the appreciation echo: also how the parent said the user's last call felt.
+const ECHO_SCHEMA = {
+  ...SCHEMA,
+  properties: { ...SCHEMA.properties, echo: { type: ["string", "null"] } },
+  required: ["story", "followUp", "echo"],
+};
+
 /** Sarvam 105B reads the after-call voice note and pulls out the story and a follow-up question. */
 export class SarvamStoryExtractor implements StoryExtractor {
   constructor(private readonly client: SarvamAIClient) {}
@@ -28,7 +35,7 @@ export class SarvamStoryExtractor implements StoryExtractor {
         max_tokens: 400,
         response_format: {
           type: "json_schema",
-          json_schema: { name: "call_notes", schema: SCHEMA, strict: true },
+          json_schema: { name: "call_notes", schema: schemaFor(input), strict: true },
         },
         messages: [
           { role: "system", content: systemPrompt(input) },
@@ -58,7 +65,18 @@ function systemPrompt(input: StoryInput): string {
     `- followUp: one short, natural question the user could ask ${input.parentName} next time, building on what was said. Null if there's nothing to build on.`,
     `Write both in ${languageName(input.replyLanguage)}, simply and kindly, as if talking to the user. No advice, no judgement.`,
   );
+  if (input.echoFor) {
+    lines.push(
+      `At the start, Baatein asked ${input.parentName} how ${input.echoFor}'s recent phone call felt to them.`,
+      `- echo: one short line saying how ${input.parentName} said that call felt, as close to their own words as you can, in ${languageName(input.replyLanguage)}. Leave their own warm words (like "romba santhosham") in, with a translation. Null if they didn't really say.`,
+    );
+  }
   return lines.join("\n");
+}
+
+function schemaFor(input: StoryInput) {
+  if (input.echoFor) return ECHO_SCHEMA;
+  return SCHEMA;
 }
 
 function languageName(code: string): string {
@@ -71,8 +89,8 @@ function languageName(code: string): string {
 function parseNotes(reply: string | null | undefined): StoryNotes {
   if (!reply) return { story: null, followUp: null };
   try {
-    const data = JSON.parse(reply) as { story?: unknown; followUp?: unknown };
-    return { story: cleanText(data.story), followUp: cleanText(data.followUp) };
+    const data = JSON.parse(reply) as { story?: unknown; followUp?: unknown; echo?: unknown };
+    return { story: cleanText(data.story), followUp: cleanText(data.followUp), echo: cleanText(data.echo) };
   } catch {
     return { story: null, followUp: null };
   }

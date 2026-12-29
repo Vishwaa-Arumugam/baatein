@@ -306,6 +306,9 @@ export type KahaaniDto = {
   story: StoryDto | null;
   /** Something to ask them about when you call. */
   followUp: string | null;
+  /** Appreciation echo: the agent asked about your last call first, and this is how it felt to them. */
+  askedAboutLastCall: boolean;
+  echo: string | null;
   createdAt: string;
   finishedAt: string | null;
 };
